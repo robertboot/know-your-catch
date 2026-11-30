@@ -70,6 +70,13 @@ const CASES = [
   ['winter closure, read in summer', 'Closed Nov 1 – Feb 28', '2027-07-15', 'open'],
   ['FL Gulf gag, regional aside ignored', 'September 1 - September 30, 2026 (closes 12:01 a.m. Oct. 1); regional exception applies for Franklin, Wakulla, Jefferson, and Taylor counties (Apr 1-Jun 30 and Sep 1-Dec 31)', '2026-11-27', 'closed'],
   ['a limit is not a date', 'Year-round; Jan 1 - 2 fish per person', '2026-11-27', 'open'],
+  // Florida red snapper, December 2026 (FWC, read 2026-11-30).
+  ['FL Gulf snapper, day before', 'Open Dec 1, 2026 – Jan 4, 2027, daily.', '2026-11-30', 'closed'],
+  ['FL Gulf snapper, mid-December', 'Open Dec 1, 2026 – Jan 4, 2027, daily.', '2026-12-15', 'open'],
+  ['FL Gulf snapper, into January', 'Open Dec 1, 2026 – Jan 4, 2027, daily.', '2027-01-03', 'open'],
+  ['FL Gulf snapper, after', 'Open Dec 1, 2026 – Jan 4, 2027, daily.', '2027-01-06', 'closed'],
+  ['FL Atlantic snapper, declared trips', 'Open Dec 1, 2026 – Dec 31, 2026, for declared trips only.', '2026-12-15', 'open'],
+  ['FL Atlantic snapper, after', 'Open Dec 1, 2026 – Dec 31, 2026, for declared trips only.', '2027-01-02', 'closed'],
 ];
 
 let failed = 0;

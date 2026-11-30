@@ -4397,6 +4397,21 @@
    "opens": null
   },
   {
+   "s": "red_snapper",
+   "j": "fl_atlantic",
+   "sector": "all",
+   "season": "Open Dec 1, 2026 – Dec 31, 2026, for declared trips only.",
+   "min": null,
+   "max": null,
+   "bag": 1,
+   "boat": null,
+   "notes": "Open only under Florida's Exempted Fishing Permit: declare the trip in FWC's Atlantic Red Snapper Reporting System before leaving the dock and carry a copy of the permit. An undeclared trip may not keep red snapper. No minimum size; 1 per person; for-hire captain and crew may keep none. Covers Florida Atlantic state and federal waters.",
+   "verified": "2026-11-30",
+   "source": "https://myfwc.com/fishing/saltwater/recreational/atlantic-red-snapper/",
+   "status": "upcoming",
+   "opens": "2026-12-01"
+  },
+  {
    "s": "sailfish",
    "j": "fl_atlantic",
    "sector": "all",
@@ -6000,6 +6015,21 @@
    "source": "https://myfwc.com/fishing/saltwater/recreational/red-porgy/",
    "status": "open",
    "opens": null
+  },
+  {
+   "s": "red_snapper",
+   "j": "fl_state",
+   "sector": "all",
+   "season": "Open Dec 1, 2026 – Jan 4, 2027, daily.",
+   "min": 16,
+   "max": null,
+   "bag": 2,
+   "boat": null,
+   "notes": "For private boats in Florida Gulf state and federal waters, and for-hire boats without a federal permit in Gulf state waters only. 16 in total length; 2 per person, inside the 10-snapper aggregate; charter captain and crew may keep none. A free State Reef Fish Angler designation is required on a private boat. FWC added December and Jan 1–4 on Nov 24, 2026.",
+   "verified": "2026-11-30",
+   "source": "https://myfwc.com/fishing/saltwater/recreational/snappers/",
+   "status": "upcoming",
+   "opens": "2026-12-01"
   },
   {
    "s": "sailfish",
