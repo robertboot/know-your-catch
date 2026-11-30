@@ -538,8 +538,8 @@
    "notes": "Minimum 14 in total length. Harvest is prohibited statewide November 1-30.",
    "verified": "2026-10-31",
    "source": "https://admincode.legislature.state.al.us/administrative-code/220-3-.30",
-   "status": "upcoming",
-   "opens": "2026-12-01"
+   "status": "open",
+   "opens": null
   },
   {
    "s": "gulf_porgy",
@@ -1048,8 +1048,8 @@
    "notes": "Minimum 14 in total length. Harvest is prohibited statewide November 1-30.",
    "verified": "2026-10-31",
    "source": "https://admincode.legislature.state.al.us/administrative-code/220-3-.30",
-   "status": "upcoming",
-   "opens": "2026-12-01"
+   "status": "open",
+   "opens": null
   },
   {
    "s": "spanish_mackerel",
@@ -1153,8 +1153,8 @@
    "notes": "Alabama DCNR regulates 'Flounder' as a single category covering all flounder species encountered in state waters (primarily southern and Gulf flounder; summer flounder would fall under this same generic rule if encountered). Recreational limit is 14-inch minimum total length, 5 fish per person per day, with harvest prohibited the entire month of November. Commercial limits differ (40/person or vessel, 80 for gillnet) and do not apply to recreational anglers.",
    "verified": "2026-10-04",
    "source": "https://www.outdooralabama.com/fishing/saltwater-recreational-size-creel-limits",
-   "status": "upcoming",
-   "opens": "2026-12-01"
+   "status": "open",
+   "opens": null
   },
   {
    "s": "swordfish",
@@ -3958,8 +3958,8 @@
    "notes": "Currently in the annual harvest closure (Oct 15-Nov 30) to protect pre-spawning aggregations; all flounder caught must be released. When open (Dec 1-Oct 14), min size 14in TL, bag 5/person/day. FWC applies one statewide rule covering both Gulf and Atlantic state waters (and federal waters) for Gulf flounder, Southern flounder, summer flounder, and fringed flounder - no separate Atlantic-only regulation exists. For-hire captain/crew bag limit is 0.",
    "verified": "2026-10-22",
    "source": "https://myfwc.com/fishing/saltwater/recreational/flounder/",
-   "status": "upcoming",
-   "opens": "2026-12-01"
+   "status": "open",
+   "opens": null
   },
   {
    "s": "gulf_sturgeon",
@@ -4618,8 +4618,8 @@
    "notes": "FWC regulates flounder statewide with one unified rule covering Gulf flounder, Southern flounder, summer flounder, and fringed flounder together; Atlantic and Gulf state waters share identical size/bag/season limits per FWC's official flounder page. Rules apply in both state and federal waters off Florida. As of today (Oct 18, 2026), the fishery is in its annual closed season (Oct 15-Nov 30); it reopens Dec 1, 2026.",
    "verified": "2026-10-18",
    "source": "https://myfwc.com/fishing/saltwater/recreational/flounder/",
-   "status": "upcoming",
-   "opens": "2026-12-01"
+   "status": "open",
+   "opens": null
   },
   {
    "s": "spanish_mackerel",
@@ -5563,8 +5563,8 @@
    "notes": "Minimum 14 in total length. The closure covers gulf, southern, summer and fringed flounder.",
    "verified": "2026-10-31",
    "source": "https://myfwc.com/fishing/saltwater/recreational/flounder/",
-   "status": "upcoming",
-   "opens": "2026-12-01"
+   "status": "open",
+   "opens": null
   },
   {
    "s": "gulf_menhaden",
@@ -6283,8 +6283,8 @@
    "notes": "Minimum 14 in total length. The closure covers gulf, southern, summer and fringed flounder.",
    "verified": "2026-10-31",
    "source": "https://myfwc.com/fishing/saltwater/recreational/flounder/",
-   "status": "upcoming",
-   "opens": "2026-12-01"
+   "status": "open",
+   "opens": null
   },
   {
    "s": "spanish_mackerel",
@@ -6403,8 +6403,8 @@
    "notes": "FWC regulates all flounder species (Gulf, Southern, Summer, and Fringed flounder) under a single 'Flounder' rule applying to both Gulf and Atlantic state waters, plus adjacent federal waters. As of today (Oct 22, 2026), the annual recreational harvest closure is in effect; season reopens Dec 1, 2026. Legal gear: spears, gigs, hook-and-line, seine, cast net. For-hire captain/crew have a 0 bag limit.",
    "verified": "2026-10-22",
    "source": "https://myfwc.com/fishing/saltwater/recreational/flounder/",
-   "status": "upcoming",
-   "opens": "2026-12-01"
+   "status": "open",
+   "opens": null
   },
   {
    "s": "swordfish",
@@ -7003,8 +7003,8 @@
    "notes": "LDWF does not set a separate regulation for Gulf flounder (Paralichthys albigutta); its recreational 'flounder' rules (listed under 'Southern Flounder' in LDWF publications) apply to all flounder species taken in Louisiana state waters. No minimum/maximum size limit applies. Possession limit equals the daily bag limit (10/person). Annual closure Oct 15 - Nov 30 applies to all gear, recreational and commercial.",
    "verified": "2026-10-20",
    "source": "https://www.wlf.louisiana.gov/assets/Resources/Publications/Regulations/26LAFW.pdf",
-   "status": "upcoming",
-   "opens": "2026-12-01"
+   "status": "open",
+   "opens": null
   },
   {
    "s": "king_mackerel",
@@ -7363,8 +7363,8 @@
    "notes": "No minimum/maximum size limit for Southern Flounder in Louisiana state waters. Daily take and possession limit is 10 fish per person. Annual closed season (no harvest/possession allowed) runs October 15 through November 30 each year for both recreational and commercial sectors, statewide, all gear types. As of today (Oct 14, 2026), the season is open but closes tomorrow.",
    "verified": "2026-10-14",
    "source": "https://www.wlf.louisiana.gov/page/recreational-saltwater-finfish",
-   "status": "upcoming",
-   "opens": "2026-12-01"
+   "status": "open",
+   "opens": null
   },
   {
    "s": "spanish_mackerel",
