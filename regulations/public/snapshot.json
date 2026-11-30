@@ -212,21 +212,6 @@
    "opens": null
   },
   {
-   "s": "black_sea_bass",
-   "j": "al_state",
-   "sector": "all",
-   "season": "Year-round",
-   "min": 27,
-   "max": null,
-   "bag": 3,
-   "boat": null,
-   "notes": "Bigeye Tuna is an HMS species. Federal NOAA HMS rules apply and supersede state rules. Under NOAA HMS regulations, the recreational retention limit is 3 fish per person per day with a 27-inch curved fork length minimum. Alabama state waters regulations do not independently govern HMS species. Verify current NOAA HMS rules directly as these regulations change frequently.",
-   "verified": "2026-07-14",
-   "source": "https://www.outdooralabama.com/fishing/saltwater-fishing",
-   "status": "open",
-   "opens": null
-  },
-  {
    "s": "blackfin_tuna",
    "j": "al_state",
    "sector": "all",
@@ -298,8 +283,8 @@
    "notes": "Atlantic Bluefin Tuna is a federal HMS species; Alabama defers entirely to NOAA HMS regulations (tuna 'may be landed in the form permitted by Federal Fisheries Regulations'). Alabama's saltwater waters fall within the Gulf of America, which NOAA designates as bluefin spawning grounds where targeted BFT fishing is never allowed for any size class. The only allowance is incidental retention of one trophy-sized (≥73\" curved fork length) BFT per vessel/year while targeting other HMS species when that subquota fishery is open — but NOAA closed the Angling category Gulf of America trophy fishery effective May 2026 through Dec 31, 2026 after the subquota was exceeded. Net effect: zero legal retention of Atlantic Bluefin Tuna in Alabama state waters currently. Catch-and-release/tag-and-release of all sizes remains allowed under HMS rules. HMS Angling or Charter/Headboat permit and 24-hr NOAA catch reporting required for any BFT interaction.",
    "verified": "2026-08-03",
    "source": "https://www.fisheries.noaa.gov/atlantic-highly-migratory-species/recreational-atlantic-bluefin-tuna-fishery-statuses-and-bag",
-   "status": "upcoming",
-   "opens": "2026-12-31"
+   "status": "closed",
+   "opens": null
   },
   {
    "s": "blueline_tilefish",
@@ -470,15 +455,15 @@
    "s": "goliath_grouper",
    "j": "al_state",
    "sector": "all",
-   "season": "Year-round",
-   "min": 10,
+   "season": "Closed year-round — harvest prohibited.",
+   "min": null,
    "max": null,
-   "bag": 10,
+   "bag": 0,
    "boat": null,
-   "notes": "Gray snapper (mangrove snapper) in Alabama state waters. 10-inch minimum total length; 10-fish aggregate bag limit per angler per day. Verify whether this bag limit is standalone or part of a snapper aggregate with other species.",
-   "verified": "2026-07-14",
-   "source": "https://www.outdooralabama.com/fishing/saltwater-fishing",
-   "status": "open",
+   "notes": "Listed under Prohibited Species on Alabama's official saltwater size and creel limits. May not be kept; release it at once.",
+   "verified": "2026-11-30",
+   "source": "https://www.outdooralabama.com/fishing/saltwater-recreational-size-creel-limits",
+   "status": "closed",
    "opens": null
   },
   {
@@ -722,6 +707,21 @@
    "opens": null
   },
   {
+   "s": "nassau_grouper",
+   "j": "al_state",
+   "sector": "all",
+   "season": "Closed year-round — harvest prohibited.",
+   "min": null,
+   "max": null,
+   "bag": 0,
+   "boat": null,
+   "notes": "Listed under Prohibited Species on Alabama's official saltwater size and creel limits. May not be kept; release it at once.",
+   "verified": "2026-11-30",
+   "source": "https://www.outdooralabama.com/fishing/saltwater-recreational-size-creel-limits",
+   "status": "closed",
+   "opens": null
+  },
+  {
    "s": "night_shark",
    "j": "al_state",
    "sector": "all",
@@ -793,21 +793,6 @@
    "notes": "Porbeagle is not individually listed or prohibited in Alabama state regulations, so it falls under the catch-all 'All Other Shark Species' category: 54 in. minimum fork length (30 in. dressed), 1 shark per person per day. No closed season is specified for this category in AL state waters; commercial shark seasons close in state waters when federal waters close. Non-offset, non-stainless steel circle hooks are required when using natural bait for sharks. Note: porbeagle is a cold-water pelagic species rarely encountered in Alabama/Gulf waters, but the state size/bag rule applies if one is caught. This is a state-water rule; federal Atlantic HMS shark rules (NOAA) apply concurrently and also list porbeagle as a retainable pelagic shark at 54\" FL, one per vessel per trip, with a requirement to release it if a tuna/swordfish/billfish is aboard.",
    "verified": "2026-08-04",
    "source": "https://www.outdooralabama.com/fishing/saltwater-recreational-size-creel-limits",
-   "status": "open",
-   "opens": null
-  },
-  {
-   "s": "queen_snapper",
-   "j": "al_state",
-   "sector": "all",
-   "season": "Year-round",
-   "min": 16,
-   "max": 26,
-   "bag": 3,
-   "boat": null,
-   "notes": "Slot limit: 16–26 inches total length. One fish over 26 inches (one 'bull red') may be retained per day. Verify current rules directly with Alabama DCNR as regulations change annually.",
-   "verified": "2026-07-14",
-   "source": "https://www.outdooralabama.com/fishing/saltwater-fishing",
    "status": "open",
    "opens": null
   },
@@ -1010,15 +995,15 @@
    "s": "smalltooth_sawfish",
    "j": "al_state",
    "sector": "all",
-   "season": "Year-round",
-   "min": 12,
+   "season": "Closed year-round — harvest prohibited.",
+   "min": null,
    "max": null,
-   "bag": 15,
+   "bag": 0,
    "boat": null,
-   "notes": "Alabama state waters: 12-inch minimum total length, 15 fish per angler per day bag limit. No maximum size or boat limit confirmed. Regulations should be verified directly with Alabama DCNR as they are subject to annual change.",
-   "verified": "2026-07-14",
-   "source": "https://www.outdooralabama.com/fishing/saltwater-fishing",
-   "status": "open",
+   "notes": "Listed under Prohibited Species on Alabama's official saltwater size and creel limits. May not be kept; release it at once.",
+   "verified": "2026-11-30",
+   "source": "https://www.outdooralabama.com/fishing/saltwater-recreational-size-creel-limits",
+   "status": "closed",
    "opens": null
   },
   {
@@ -1262,47 +1247,17 @@
    "opens": null
   },
   {
-   "s": "warsaw_grouper",
-   "j": "al_state",
-   "sector": "all",
-   "season": "Year-round",
-   "min": null,
-   "max": null,
-   "bag": null,
-   "boat": null,
-   "notes": "Wahoo is not a Highly Migratory Species under NOAA HMS federal management. Alabama DCNR does not appear to publish a specific bag limit, minimum size, or closed season for wahoo in state waters based on available training data. Verify directly with the Alabama DCNR saltwater fishing regulations page.",
-   "verified": "2026-07-14",
-   "source": "https://www.outdooralabama.com/fishing/saltwater-fishing",
-   "status": "open",
-   "opens": null
-  },
-  {
-   "s": "white_marlin",
-   "j": "al_state",
-   "sector": "all",
-   "season": "Year-round (Jan 1 - Dec 31, 2026)",
-   "min": 66,
-   "max": null,
-   "bag": 0,
-   "boat": null,
-   "notes": "White marlin is a federally-managed Atlantic HMS species; NOAA HMS rules apply in Alabama state waters (Alabama has no separate state size/bag limit for billfish and Ala. Admin. Code r. 220-3-.30 requires species without a state limit to follow federal rules). Minimum size is 66\" lower-jaw fork length (LJFL). There is no per-angler daily bag limit for white marlin, but retention is capped by a combined annual U.S. landing limit of 250 fish for blue marlin, white marlin, and roundscale spearfish combined. Billfish cannot be retained if a hammerhead or oceanic whitetip shark is aboard or has been offloaded, and a valid HMS Angling or Charter/Headboat permit is required.",
-   "verified": "2026-08-03",
-   "source": "https://www.fisheries.noaa.gov/atlantic-highly-migratory-species/recreational-atlantic-billfish-fishery-statuses-minimum-sizes-and",
-   "status": "open",
-   "opens": null
-  },
-  {
    "s": "yellowfin_tuna",
    "j": "al_state",
    "sector": "all",
-   "season": "Year-round",
-   "min": 10,
+   "season": "Year-round.",
+   "min": 27,
    "max": null,
-   "bag": 10,
+   "bag": 3,
    "boat": null,
-   "notes": "Yellowtail snapper in Alabama state waters subject to a 10-inch minimum total length and a 10-fish per angler aggregate bag limit. Verify current regulations at the Alabama DCNR source URL as rules may have changed.",
-   "verified": "2026-07-14",
-   "source": "https://www.outdooralabama.com/fishing/saltwater-fishing",
+   "notes": "27 in minimum curved fork length; 3 per person. A federal HMS permit is required to fish for tunas.",
+   "verified": "2026-11-30",
+   "source": "https://www.outdooralabama.com/fishing/saltwater-recreational-size-creel-limits",
    "status": "open",
    "opens": null
   },
@@ -2728,8 +2683,8 @@
    "notes": "South Atlantic federal recreational golden tilefish season for 2026 closed early on March 27, 2026 after NOAA projected the 2,741-fish recreational ACL would be reached; bag/possession limit is 0 during the closure (through Dec 31, 2026). No minimum size limit applies when the season is open (per SAFMC species page). This is distinct from the Mid-Atlantic Council's separate golden tilefish fishery (Maine–Virginia), which is open year-round with an 8-fish/person/trip limit under a different management area.",
    "verified": "2026-08-21",
    "source": "https://www.fisheries.noaa.gov/bulletin/noaa-fisheries-announces-2026-recreational-fishing-season-golden-tilefish-south",
-   "status": "upcoming",
-   "opens": "2027-01-01"
+   "status": "closed",
+   "opens": null
   },
   {
    "s": "goliath_grouper",
@@ -3740,7 +3695,7 @@
    "s": "bonefish",
    "j": "fl_atlantic",
    "sector": "all",
-   "season": "Year-round",
+   "season": "Closed to harvest year-round — catch and release only.",
    "min": null,
    "max": null,
    "bag": 0,
@@ -3748,7 +3703,7 @@
    "notes": "Bonefish is a statewide catch-and-release only fishery in Florida (both Atlantic and Gulf state waters) — no size limit, no harvest allowed. Rule in effect since Sept 1, 2013. Anglers may temporarily possess a bonefish at the site of capture only to photograph, measure, or weigh for record documentation (e.g., Catch a Florida Memory program) before release; hook-and-line only, multiple-hook rigs with natural bait prohibited.",
    "verified": "2026-08-15",
    "source": "https://myfwc.com/fishing/saltwater/recreational/bonefish/",
-   "status": "open",
+   "status": "closed",
    "opens": null
   },
   {
@@ -4790,7 +4745,7 @@
    "s": "tarpon",
    "j": "fl_atlantic",
    "sector": "all",
-   "season": "Year-round",
+   "season": "Closed to harvest year-round — catch and release only.",
    "min": null,
    "max": null,
    "bag": 0,
@@ -4798,7 +4753,7 @@
    "notes": "Tarpon is a catch-and-release-only fishery statewide in Florida (Atlantic and Gulf state waters, extending into federal waters) with no minimum size limit. Harvest/possession of a single tarpon is allowed only when pursuing a Florida state or world record while holding an annual Tarpon Tag ($51.50). Vessel, transport, and shipment limited to one tagged fish. Any tarpon over 40 inches (fork length) MUST remain in the water at all times, including for photos/measurement, unless being harvested under a record-pursuit tag. Hook-and-line only; snagging, snatch hooking, spearing, and multiple hooks with live/dead natural bait are prohibited. Special gear restrictions (no weighted jigs below the hook) apply year-round in Boca Grande Pass.",
    "verified": "2026-09-18",
    "source": "https://myfwc.com/fishing/saltwater/recreational/tarpon/",
-   "status": "open",
+   "status": "closed",
    "opens": null
   },
   {
@@ -5267,21 +5222,6 @@
    "opens": null
   },
   {
-   "s": "blueline_tilefish",
-   "j": "fl_state",
-   "sector": "all",
-   "season": "Year-round",
-   "min": null,
-   "max": null,
-   "bag": 1,
-   "boat": null,
-   "notes": "Bonnethead shark is managed under Florida's small coastal shark regulations. A landing permit is required. Verify current rules directly with FWC as shark regulations have been subject to change. Federal HMS rules may apply in federal waters — this record covers FL Gulf state waters only.",
-   "verified": "2026-07-14",
-   "source": "https://myfwc.com/fishing/saltwater/recreational/",
-   "status": "open",
-   "opens": null
-  },
-  {
    "s": "bonefish",
    "j": "fl_state",
    "sector": "all",
@@ -5489,6 +5429,21 @@
    "verified": "2026-08-26",
    "source": "https://myfwc.com/fishing/saltwater/recreational/tilefish/",
    "status": "open",
+   "opens": null
+  },
+  {
+   "s": "goliath_grouper",
+   "j": "fl_state",
+   "sector": "all",
+   "season": "Closed year-round — harvest prohibited.",
+   "min": null,
+   "max": null,
+   "bag": 0,
+   "boat": 0,
+   "notes": "Goliath Grouper has been under a recreational harvest moratorium in Florida state waters since 1990. Take, possession, and harvest are prohibited. A limited experimental harvest season was proposed and discussed around 2023-2024, but as of my training data the moratorium remains in effect for recreational anglers. Catch-and-release only. Verify current status with FWC before publication as rules may have changed.",
+   "verified": "2026-07-14",
+   "source": "https://myfwc.com/fishing/saltwater/recreational/",
+   "status": "closed",
    "opens": null
   },
   {
@@ -5807,21 +5762,6 @@
    "opens": null
   },
   {
-   "s": "mutton_snapper",
-   "j": "fl_state",
-   "sector": "all",
-   "season": "Closed (no harvest permitted)",
-   "min": null,
-   "max": null,
-   "bag": 0,
-   "boat": 0,
-   "notes": "Nassau Grouper is completely closed to harvest in Florida state waters. The species is federally listed as threatened under the Endangered Species Act, and FWC prohibits all recreational and commercial harvest. Possession is also prohibited.",
-   "verified": "2026-07-14",
-   "source": "https://myfwc.com/fishing/saltwater/recreational/",
-   "status": "closed",
-   "opens": null
-  },
-  {
    "s": "narrowtooth_shark",
    "j": "fl_state",
    "sector": "all",
@@ -5972,21 +5912,6 @@
    "opens": null
   },
   {
-   "s": "queen_snapper",
-   "j": "fl_state",
-   "sector": "all",
-   "season": "Year-round",
-   "min": null,
-   "max": null,
-   "bag": null,
-   "boat": null,
-   "notes": "Pinfish are commonly used as bait in Florida Gulf waters and are generally unregulated for recreational harvest with no size or bag limits under FWC rules. However, this should be verified directly with FWC as regulations can change.",
-   "verified": "2026-07-14",
-   "source": "https://myfwc.com/fishing/saltwater/recreational/",
-   "status": "open",
-   "opens": null
-  },
-  {
    "s": "red_grouper",
    "j": "fl_state",
    "sector": "all",
@@ -6092,6 +6017,21 @@
    "opens": null
   },
   {
+   "s": "scalloped_hammerhead",
+   "j": "fl_state",
+   "sector": "all",
+   "season": "Closed year-round — harvest prohibited.",
+   "min": null,
+   "max": null,
+   "bag": 0,
+   "boat": 0,
+   "notes": "Scalloped Hammerhead (Sphyrna lewini) is a federally prohibited species under NOAA HMS regulations. Retention is prohibited in both federal and state waters. Catch-and-release only. Per HMS Rule 5: federal NOAA HMS rules apply and state jurisdictions do not override for this species. FWC also aligns with this prohibition. Verify current status at myfwc.com and NOAA HMS.",
+   "verified": "2026-07-14",
+   "source": "https://myfwc.com/fishing/saltwater/recreational/",
+   "status": "closed",
+   "opens": null
+  },
+  {
    "s": "scamp",
    "j": "fl_state",
    "sector": "all",
@@ -6179,21 +6119,6 @@
    "verified": "2026-08-17",
    "source": "https://myfwc.com/fishing/saltwater/recreational/sharks/",
    "status": "closed",
-   "opens": null
-  },
-  {
-   "s": "silk_snapper",
-   "j": "fl_state",
-   "sector": "all",
-   "season": "Year-round",
-   "min": null,
-   "max": null,
-   "bag": null,
-   "boat": null,
-   "notes": "Short Bigeye (Pristigenys alta) is not a commonly regulated species under FWC recreational saltwater fishing rules. It may fall under a general unregulated or 'no limit' category, but this cannot be confirmed with high confidence. Verify directly with FWC before publishing.",
-   "verified": "2026-07-14",
-   "source": "https://myfwc.com/fishing/saltwater/recreational/",
-   "status": "open",
    "opens": null
   },
   {
@@ -7277,6 +7202,21 @@
    "opens": null
   },
   {
+   "s": "silky_shark",
+   "j": "la_state",
+   "sector": "all",
+   "season": "Closed year-round — harvest prohibited.",
+   "min": null,
+   "max": null,
+   "bag": 0,
+   "boat": 0,
+   "notes": "Silky shark is a federally PROHIBITED Atlantic HMS species — it must be released immediately with minimal injury and cannot be retained under any circumstances, in state or federal waters. No season, size, or bag limit applies because retention is never legal. As HMS, NOAA federal rules override state (Louisiana) regulations per management framework.",
+   "verified": "2026-08-03",
+   "source": "https://www.wlf.louisiana.gov/page/recreational-saltwater-finfish",
+   "status": "closed",
+   "opens": null
+  },
+  {
    "s": "sixgill_shark",
    "j": "la_state",
    "sector": "all",
@@ -7892,6 +7832,21 @@
    "opens": null
   },
   {
+   "s": "goliath_grouper",
+   "j": "ms_state",
+   "sector": "all",
+   "season": "Closed year-round — harvest prohibited.",
+   "min": null,
+   "max": null,
+   "bag": 0,
+   "boat": 0,
+   "notes": "Goliath Grouper is under a long-standing harvest moratorium in both federal and Mississippi state waters. Take, possession, and harvest are prohibited. Catch-and-release only. This moratorium has been in effect since 1990 federally and Mississippi state rules align with this prohibition. Verify current status with MDMR as limited quota/tag programs have been discussed at the federal level in recent years.",
+   "verified": "2026-07-14",
+   "source": "https://dmr.ms.gov/",
+   "status": "closed",
+   "opens": null
+  },
+  {
    "s": "great_hammerhead_shark",
    "j": "ms_state",
    "sector": "all",
@@ -8113,6 +8068,21 @@
    "notes": "Narrowtooth Shark (Carcharhinus brachyurus) is listed by MDMR as a prohibited shark species — harvest is not allowed recreationally or commercially in Mississippi state waters. Any narrowtooth shark caught must be released. This aligns with its status as a prohibited species under NOAA Atlantic HMS shark management (federal waters) as well.",
    "verified": "2026-08-04",
    "source": "https://dmr.ms.gov/recreational-catch-limits/",
+   "status": "closed",
+   "opens": null
+  },
+  {
+   "s": "nassau_grouper",
+   "j": "ms_state",
+   "sector": "all",
+   "season": "Closed year-round — harvest prohibited.",
+   "min": null,
+   "max": null,
+   "bag": 0,
+   "boat": null,
+   "notes": "Nassau Grouper is a federally protected species under NOAA with a year-round commercial and recreational harvest prohibition (bag limit of zero) throughout the Gulf of Mexico and South Atlantic. This federal closure applies in Mississippi state waters as well. Do NOT harvest Nassau Grouper.",
+   "verified": "2026-07-14",
+   "source": "https://dmr.ms.gov/",
    "status": "closed",
    "opens": null
   },
@@ -8345,7 +8315,7 @@
    "s": "smalltooth_sawfish",
    "j": "ms_state",
    "sector": "all",
-   "season": "Year-round",
+   "season": "Closed year-round — harvest prohibited.",
    "min": null,
    "max": null,
    "bag": 0,
@@ -8353,7 +8323,7 @@
    "notes": "Smalltooth Sawfish (Pristis pectinata) is listed as Endangered under the U.S. Endangered Species Act. Take, possession, harassment, harm, pursuit, hunting, shooting, wounding, killing, trapping, capture, or collection is federally prohibited at all times, regardless of state jurisdiction. Any incidental capture must be released immediately with minimum harm. Bag limit of 0 reflects absolute prohibition on retention.",
    "verified": "2026-07-14",
    "source": "https://dmr.ms.gov/",
-   "status": "open",
+   "status": "closed",
    "opens": null
   },
   {
@@ -8705,7 +8675,7 @@
    "s": "bignose_shark",
    "j": "tx_state",
    "sector": "all",
-   "season": "Year-round",
+   "season": "Closed year-round — harvest prohibited.",
    "min": null,
    "max": null,
    "bag": 0,
@@ -8713,7 +8683,7 @@
    "notes": "Bignose Shark is a PROHIBITED species in Texas state waters — zero bag limit, no possession allowed. Any bignose shark caught must be released immediately without removing it from the water. This designation is consistent with NOAA's federal Atlantic HMS prohibited shark species list, which also applies in adjacent federal Gulf waters. There is no open season for this species; it may never be retained.",
    "verified": "2026-08-03",
    "source": "https://tpwd.texas.gov/regulations/outdoor-annual/fishing/shark-regulations/prohibited-shark-species",
-   "status": "open",
+   "status": "closed",
    "opens": null
   },
   {
