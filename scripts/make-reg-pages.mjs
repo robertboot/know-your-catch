@@ -153,7 +153,14 @@ for (const jid of ORDER) {
     const description = `${answer} Season: ${cleanSeason(main.season) || main.season}`.slice(0, 158);
     const cards = list.map((r) => {
       const s = statusOf(r);
-      const note = r.notes && r.notes.length <= 240 ? `<p class="note">${esc(r.notes)}</p>` : '';
+      /* The note is printed whole, right under the limits. It is where
+         the rule says WHO may keep the fish and on what condition - a
+         permit to carry, a trip to declare, state water only - and a
+         bag limit without that is half a rule. An earlier version hid
+         any note over 240 characters to keep pages tidy, which hid it on
+         576 of 630 pages, including both Florida red snapper pages the
+         day their December season was added. */
+      const note = r.notes ? `<div class="who" style="margin-top:14px">Who this applies to, and how</div><p class="note" style="margin-top:0">${esc(r.notes)}</p>` : '';
       return `<div class="card">${r.sector !== 'all' ? `<div class="who">${esc(SECTOR[r.sector] || r.sector)}</div>` : ''}
 <span class="badge ${s.cls}">${esc(s.label)}</span>${limits(r)}${note}
 <p class="small" style="margin:12px 0 0">${r.verified ? `Rule last checked against the agency on ${longDate(r.verified)}. ` : ''}${r.source ? `<a href="${esc(r.source)}" rel="nofollow noopener">Source</a>` : ''}</p></div>`;
