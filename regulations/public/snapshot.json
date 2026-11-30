@@ -5222,6 +5222,21 @@
    "opens": null
   },
   {
+   "s": "blueline_tilefish",
+   "j": "fl_state",
+   "sector": "all",
+   "season": "Year-round.",
+   "min": null,
+   "max": null,
+   "bag": 2,
+   "boat": null,
+   "notes": "No minimum size. The Gulf state limit is 100 pounds or 2 fish per person, whichever is greater. FWC lists no closed season for Gulf state waters, and Gulf federal waters are open year-round. Reef fish gear rules apply.",
+   "verified": "2026-11-30",
+   "source": "https://myfwc.com/fishing/saltwater/recreational/tilefish/",
+   "status": "open",
+   "opens": null
+  },
+  {
    "s": "bonefish",
    "j": "fl_state",
    "sector": "all",
@@ -5414,6 +5429,21 @@
    "verified": "2026-08-16",
    "source": "https://myfwc.com/fishing/saltwater/recreational/sharks/",
    "status": "closed",
+   "opens": null
+  },
+  {
+   "s": "golden_tilefish",
+   "j": "fl_state",
+   "sector": "all",
+   "season": "Year-round.",
+   "min": null,
+   "max": null,
+   "bag": 2,
+   "boat": null,
+   "notes": "No minimum size. The Gulf state limit is 100 pounds or 2 fish per person, whichever is greater. Reef fish gear rules apply.",
+   "verified": "2026-11-30",
+   "source": "https://myfwc.com/fishing/saltwater/recreational/tilefish/",
+   "status": "open",
    "opens": null
   },
   {
@@ -5762,6 +5792,21 @@
    "opens": null
   },
   {
+   "s": "mutton_snapper",
+   "j": "fl_state",
+   "sector": "all",
+   "season": "Year-round.",
+   "min": 18,
+   "max": null,
+   "bag": 5,
+   "boat": null,
+   "notes": "18 in total length. 5 per person, counted inside the 10-snapper aggregate. Reef fish gear rules apply.",
+   "verified": "2026-11-30",
+   "source": "https://myfwc.com/fishing/saltwater/recreational/snappers/",
+   "status": "open",
+   "opens": null
+  },
+  {
    "s": "narrowtooth_shark",
    "j": "fl_state",
    "sector": "all",
@@ -5908,6 +5953,21 @@
    "notes": "Porbeagle shark falls in FWC's 54-inch fork-length harvestable group (with bull, nurse, spinner, blue, oceanic whitetip, and common thresher). Bag limit is 1 shark per person per day, with a hard cap of 2 sharks per vessel per day regardless of number of anglers aboard. Shore-based anglers need the free FWC Shore-Based Shark Fishing Permit; all HMS permit holders must have a shark endorsement. Federally, porbeagle is an Atlantic HMS pelagic shark and, per NOAA, must be released alive if a swordfish, tuna, or billfish is aboard at haulback. Sharks must be landed with head, tail, and fins naturally attached.",
    "verified": "2026-08-04",
    "source": "https://myfwc.com/fishing/saltwater/recreational/sharks/",
+   "status": "open",
+   "opens": null
+  },
+  {
+   "s": "queen_snapper",
+   "j": "fl_state",
+   "sector": "all",
+   "season": "Year-round.",
+   "min": null,
+   "max": null,
+   "bag": 10,
+   "boat": null,
+   "notes": "No minimum size. Up to 10 per person, counted inside the 10-snapper aggregate. Reef fish gear rules apply.",
+   "verified": "2026-11-30",
+   "source": "https://myfwc.com/fishing/saltwater/recreational/snappers/",
    "status": "open",
    "opens": null
   },
@@ -6119,6 +6179,21 @@
    "verified": "2026-08-17",
    "source": "https://myfwc.com/fishing/saltwater/recreational/sharks/",
    "status": "closed",
+   "opens": null
+  },
+  {
+   "s": "silk_snapper",
+   "j": "fl_state",
+   "sector": "all",
+   "season": "Year-round.",
+   "min": null,
+   "max": null,
+   "bag": 10,
+   "boat": null,
+   "notes": "No minimum size. Up to 10 per person, counted inside the 10-snapper aggregate. Reef fish gear rules apply.",
+   "verified": "2026-11-30",
+   "source": "https://myfwc.com/fishing/saltwater/recreational/snappers/",
+   "status": "open",
    "opens": null
   },
   {
