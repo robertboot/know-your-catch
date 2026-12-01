@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fishing regulation alerts for your water — ReelIntel</title>
+<meta name="description" content="A free Monday email for your water: what opened, what closed, and the week's offshore forecast. Alabama, Mississippi, Louisiana, Texas and Florida.">
+<meta property="og:title" content="Fishing regulation alerts for your water">
+<meta property="og:description" content="A free Monday email: what opened, what closed, and the week's forecast for the water you fish.">
+<meta property="og:image" content="https://www.reelintel.ai/og-image.jpg">
+<meta property="og:url" content="https://www.reelintel.ai/newsletter">
+<link rel="canonical" href="https://www.reelintel.ai/newsletter">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #031b33; color: #e8f1f8; font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  main { max-width: 520px; margin: 0 auto; padding: 32px 16px 56px; }
+  .brand { font-family: Georgia, "Times New Roman", serif; font-size: 22px; font-weight: 600; color: #19d4f2; text-decoration: none; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-size: 30px; line-height: 1.2; margin: 28px 0 10px; }
+  p.lead { color: #b6c7d6; margin: 0 0 22px; }
+  .card { background: #0a2540; border: 1px solid #16385a; border-radius: 14px; padding: 18px; }
+  label { display: block; font-size: 14px; color: #94a3b8; margin: 0 0 6px; }
+  select, input[type=email] { width: 100%; font: inherit; color: #e8f1f8; background: #031b33; border: 1px solid #16385a; border-radius: 10px; padding: 13px 12px; margin-bottom: 16px; }
+  button { width: 100%; font: inherit; font-weight: 800; color: #06212f; background: #19d4f2; border: 0; border-radius: 10px; padding: 14px 16px; cursor: pointer; }
+  button[disabled] { opacity: .6; cursor: default; }
+  ul { padding-left: 20px; color: #b6c7d6; margin: 22px 0 0; }
+  li { margin-bottom: 6px; }
+  .fine { font-size: 13px; color: #94a3b8; margin-top: 14px; }
+  .fine a, .note a { color: #19d4f2; }
+  .note { background: #0a2540; border: 1px solid #19d4f2; border-radius: 14px; padding: 18px; margin-top: 24px; }
+  .err { color: #ff8a8a; font-size: 15px; margin: -6px 0 12px; }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+</style>
+</head>
+<body>
+<main>
+  <a class="brand" href="https://www.reelintel.ai/">ReelIntel</a>
+
+  <div id="done" class="note" hidden></div>
+
+  <div id="ask">
+    <h1>Regulation alerts for the water you fish</h1>
+    <p class="lead">One free email every Monday morning: what opened, what closed, and the week's offshore forecast for your water.</p>
+    <form id="f" class="card" novalidate>
+      <label for="water">Your water</label>
+      <select id="water" name="jurisdiction">
+        <option value="al_state">Alabama</option>
+        <option value="fl_state">Florida Gulf</option>
+        <option value="fl_atlantic">Florida Atlantic</option>
+        <option value="ms_state">Mississippi</option>
+        <option value="la_state">Louisiana</option>
+        <option value="tx_state">Texas</option>
+      </select>
+      <label for="email">Your email</label>
+      <input id="email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required>
+      <div class="hp" aria-hidden="true"><label>Company <input type="text" name="company" tabindex="-1" autocomplete="off"></label></div>
+      <div id="err" class="err" hidden></div>
+      <button id="go" type="submit">Send me the alerts</button>
+      <div class="fine">We email you a link to confirm. One email a week, unsubscribe in one tap. We never share your address. <a href="/privacy">Privacy</a></div>
+    </form>
+    <ul>
+      <li>Season openings and closings for your state and the federal waters off it</li>
+      <li>Who each rule applies to: private boats or charters</li>
+      <li>The best weather window of the week</li>
+    </ul>
+  </div>
+</main>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var names = { al_state: 'Alabama', fl_state: 'Florida Gulf', fl_atlantic: 'Florida Atlantic', ms_state: 'Mississippi', la_state: 'Louisiana', tx_state: 'Texas' };
+  var water = document.getElementById('water'), done = document.getElementById('done'), ask = document.getElementById('ask');
+  if (names[q.get('water')]) water.value = q.get('water');
+  function show(html, keepForm) { done.innerHTML = html; done.hidden = false; if (!keepForm) ask.hidden = true; }
+  var d = q.get('done');
+  if (d === 'confirmed') show('<b>You are in.</b> Your first ' + (names[q.get('water')] || '') + ' email arrives Monday morning. In the meantime, the free app answers "can I keep it?" from a photo: <a href="https://www.reelintel.ai/?ref=newsletter-signup">reelintel.ai</a>');
+  else if (d === 'unsubscribed') show('<b>You are unsubscribed.</b> You will not get another email from us. Changed your mind? Sign up again below.', true);
+  else if (d === 'badlink') show('That link did not work. It may be old. Enter your email below and we will send a new one.', true);
+
+  var form = document.getElementById('f'), err = document.getElementById('err'), btn = document.getElementById('go');
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var email = document.getElementById('email').value.trim();
+    err.hidden = true;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { err.textContent = 'That does not look like an email address.'; err.hidden = false; return; }
+    btn.disabled = true; btn.textContent = 'Sending…';
+    fetch('/api/newsletter', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email, jurisdiction: water.value, ref: q.get('ref') || '', company: form.company.value })
+    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) {
+        if (x.ok && x.j.ok) show('<b>Check your email.</b> We sent a link to ' + email.replace(/[<>&]/g, '') + '. Tap it to confirm and your ' + names[water.value] + ' alerts start Monday. If it is not there in a minute, look in spam.');
+        else throw new Error(x.j.error || 'failed');
+      })
+      .catch(function () { err.textContent = 'That did not go through. Please try again in a minute.'; err.hidden = false; btn.disabled = false; btn.textContent = 'Send me the alerts'; });
+  });
+})();
+</script>
+</body>
+</html>

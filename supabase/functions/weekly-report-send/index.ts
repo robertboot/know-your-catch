@@ -35,6 +35,7 @@ const ADMINS = ['robertb1023@me.com', 'robert@reelintel.ai', 'harper@reelintel.a
 // A draft goes to one person for approval, never back to whoever
 // happened to prepare it.
 const APPROVER = 'robert@reelintel.ai';
+const UNSUB_LINK = 'https://www.reelintel.ai/api/newsletter';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -180,9 +181,21 @@ Deno.serve(async (req: Request) => {
   const { data: pending } = await admin.from('weekly_email_recipients')
     .select('id, email').eq('email_id', targetId).is('sent_at', null);
 
+  /* People who signed up by email alone (newsletter-subscribe) get a
+     link that takes them off the list in one press. An app account's
+     copy keeps the reply-to-Harper line, because that subscription is a
+     setting inside their account, not a row this link could remove. */
+  const { data: subs } = await admin.from('newsletter_subscribers')
+    .select('email, token').eq('jurisdiction_id', ed.jurisdiction_id)
+    .not('confirmed_at', 'is', null).is('unsubscribed_at', null);
+  const unsubOf = new Map((subs || []).map((x) => [String(x.email).toLowerCase(), `${UNSUB_LINK}?unsubscribe=${x.token}`]));
+
   let sent = 0, failed = 0;
   for (const row of (pending || [])) {
-    const r = await mail(KEY, row.email, ed.subject, ed.html, ed.text_body);
+    const link = unsubOf.get(String(row.email).toLowerCase()) || '';
+    const html = link ? ed.html.replace(/href="mailto:harper@reelintel\.ai\?subject=Unsubscribe[^"]*"/g, `href="${link}"`) : ed.html;
+    const text = link ? `${ed.text_body}\nUnsubscribe: ${link}` : ed.text_body;
+    const r = await mail(KEY, row.email, ed.subject, html, text, link);
     if (r.ok) {
       sent++;
       await admin.from('weekly_email_recipients')
@@ -274,7 +287,7 @@ function reviewText(ed: any, preparedBy: string): string {
   ].join('\n');
 }
 
-async function mail(key: string, to: string, subject: string, html: string, text: string) {
+async function mail(key: string, to: string, subject: string, html: string, text: string, unsub = '') {
   try {
     const res = await fetch(RESEND_ENDPOINT, {
       method: 'POST',
@@ -288,7 +301,8 @@ async function mail(key: string, to: string, subject: string, html: string, text
         // header is what the client reads to draw its own unsubscribe
         // button above the message.
         headers: {
-          'List-Unsubscribe': `<mailto:${REPLY_TO}?subject=Unsubscribe>`,
+          'List-Unsubscribe': unsub ? `<${unsub}>, <mailto:${REPLY_TO}?subject=Unsubscribe>` : `<mailto:${REPLY_TO}?subject=Unsubscribe>`,
+          ...(unsub ? { 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } : {}),
           'List-Id': `ReelIntel Weekly Waters Report <weekly.reelintel.ai>`,
           'Precedence': 'bulk',
         },

@@ -33,6 +33,14 @@
       "destination": "https://hfptpsmdfemduhkueyoz.supabase.co/functions/v1/health-report?section=jobs"
     },
     {
+      "source": "/api/newsletter",
+      "destination": "https://hfptpsmdfemduhkueyoz.supabase.co/functions/v1/newsletter-subscribe"
+    },
+    {
+      "source": "/newsletter",
+      "destination": "/newsletter.html"
+    },
+    {
       "source": "/testers",
       "destination": "/testers.html"
     },

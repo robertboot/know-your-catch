@@ -48,3 +48,7 @@ verify_jwt = false
 
 [functions.rotate-cron-secret]
 verify_jwt = false
+
+# The public sign-up form and the confirm / unsubscribe links.
+[functions.newsletter-subscribe]
+verify_jwt = false
