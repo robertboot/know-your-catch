@@ -88,11 +88,20 @@ def main(out_dir):
 
     canvas = None
     used, skipped = [], []
+    failures_in_a_row = 0
     for when, ds in passes:
         try:
             im = pass_image(ds, when)
+            failures_in_a_row = 0
         except Exception as e:
             skipped.append(f"{when[:10]} {ds[6:9]}: {e}")
+            print(f"  ! {skipped[-1]}", flush=True)
+            failures_in_a_row += 1
+            # Four in a row is the server being down, not a bad request.
+            # On 2026-12-01 it went down mid-run and the job spent sixteen
+            # minutes asking for the other twenty-one.
+            if failures_in_a_row >= 4:
+                sys.exit(f"NOAA is not answering ({failures_in_a_row} passes in a row failed) - nothing published")
             continue
         if canvas is None:
             canvas = Image.new("RGBA", im.size, (0, 0, 0, 0))
@@ -100,7 +109,7 @@ def main(out_dir):
             im = im.resize(canvas.size, Image.NEAREST)
         canvas.alpha_composite(im)
         used.append({"time": when, "satellite": "NOAA-20" if "N20" in ds else "NOAA-21", "covers_pct": coverage(im)})
-        print(f"  + {when[:10]} {ds[6:9]}  {used[-1]['covers_pct']:5.1f}%  -> stack {coverage(canvas):5.1f}%")
+        print(f"  + {when[:10]} {ds[6:9]}  {used[-1]['covers_pct']:5.1f}%  -> stack {coverage(canvas):5.1f}%", flush=True)
 
     # Refuse to publish a thin picture. Half the passes missing means the
     # server was having a bad hour, and yesterday's full composite beats

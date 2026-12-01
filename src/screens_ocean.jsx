@@ -138,8 +138,14 @@ const LAYERS = {
    and three passes are mostly cloud: 27% of the water off Orange Beach
    on 2026-11-30, against 87% for the twelve-day stack. Both images use
    one log 0.03-30 scale, so they meet without a seam in colour.
-   Latest view only: there is no pass snapshot for a past date. */
-const CHL_PASS_KEYS = ['chlh0'];
+   Latest view only: there is no pass snapshot for a past date.
+
+   chlh0 is that image. chlh1 and chlh2 are the older single passes and
+   are still drawn underneath, on purpose: the server blanks them when
+   it publishes a stack, so they cost two tiny requests - and on a day
+   NOAA is down and no stack has been published (2026-12-01 was one),
+   the map still has the three passes it had before. */
+const CHL_PASS_KEYS = ['chlh2', 'chlh1', 'chlh0'];   // drawn in this order
 
 /* Suggested-spot colours by edge kind — match the popup copy. */
 export const SPOT_COLORS = {

@@ -15,12 +15,14 @@ name: Chlorophyll composite
 on:
   workflow_dispatch:
   schedule:
-    # NOAA posts the day's passes in the evening, US time. Four runs so a
-    # bad hour at their server costs six hours, not a day.
-    - cron: '41 1 * * *'
-    - cron: '41 7 * * *'
-    - cron: '41 13 * * *'
-    - cron: '41 19 * * *'
+    # Two and a half hours before each run of refresh-ocean-maps (:42
+    # past 0, 6, 12 and 18 UTC), which copies the image to the app. The
+    # margin is for GitHub, which starts scheduled jobs late. Four runs so
+    # a bad stretch at NOAA's server costs six hours, not a day.
+    - cron: '11 4 * * *'
+    - cron: '11 10 * * *'
+    - cron: '11 16 * * *'
+    - cron: '11 22 * * *'
 
 permissions:
   contents: write
