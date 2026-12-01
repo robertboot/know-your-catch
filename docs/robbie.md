@@ -75,6 +75,25 @@ texted to Rob and is never filed as an issue.
 - If only Rob can act: label `robbie:needs-rob` and state the one action.
 - To give Robbie a new order: change this file and his scripts together.
 
+## Robbie as the hands: what he can reach and Claude cannot
+
+Robbie holds logins Claude does not: the Meta ad account and Page (a
+token in the Mac's Keychain), Messages on the Mac, and anything else
+Rob signs him into. When a job needs one of those, Claude asks Robbie
+instead of asking Rob.
+
+- **Reading** (ad numbers, campaign and ad status, the image library):
+  any Claude session attached to the Mac calls Robbie's local API, for
+  example `curl -s http://127.0.0.1:8181/api/ads/summary?preset=last_7d`.
+  The answer stays on the Mac and in the private session. It is never
+  copied into an issue.
+- **Changing** (pause, turn on, budget, new ads): only through Robbie's
+  guarded tools, which preview first, obey the limits in
+  `~/.robbie/meta-ads/config.json` ($50 a day, 50% a step) and log to
+  `~/.robbie/meta-ads/changes.log`. Anything that spends money or is
+  seen by the public needs Rob's yes first.
+- New ads are always created paused.
+
 ## Where things are on the Mac
 
 `~/.robbie/README.md` is the overview. `~/.robbie/reelintel/health.py`
