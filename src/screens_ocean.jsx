@@ -117,7 +117,7 @@ const LAYERS = {
     dataset: 'erdMH1chla8day_R2022NRT', variable: 'chlorophyll',
     units: 'mg/m³',
     legendStops: ['0.03', '0.1', '0.5', '1', '3', '30'],
-    blurb: 'Green = phytoplankton blooms. Bait and gamefish stack on the color breaks between blue (clear) and green (rich) water. Sharp areas are the last three days of satellite passes; softer areas are the 8-day average filling in under clouds.',
+    blurb: 'Green = phytoplankton blooms. Bait and gamefish stack on the color breaks between blue (clear) and green (rich) water. Sharp areas are the newest clear look from the last twelve days of satellite passes; softer areas are the 8-day average filling in where cloud never broke.',
   },
   sst: {
     key: 'sst', label: 'Sea temp',
@@ -128,17 +128,18 @@ const LAYERS = {
   },
 };
 
-/* Chlorophyll is one button, several images. The 8-day composite has no
+/* Chlorophyll is one button, two images. The 8-day composite has no
    cloud holes but is a 4 km grid - about two nautical miles a pixel,
-   which on a 150 nm view is visibly blocks, and Rob said so. Over it go
-   the three newest NOAA-21 VIIRS passes at 750 m (chlh0 newest … chlh2,
-   see refresh-ocean-maps): five times finer each way, blank wherever
-   cloud sat that day. Stacked oldest-first, the newest clear look wins
-   every pixel, an older pass shows through its cloud holes, and the
-   composite fills whatever all three missed - on one log 0.03-30 scale,
-   so they meet without a seam in colour.
+   which on a 150 nm view is visibly blocks, and Rob said so. Over it
+   goes ONE 750 m image, five times finer each way: twelve days of
+   passes from NOAA-20 and NOAA-21, stacked on the server with the
+   newest clear look winning every pixel (chl-composite.yml, then
+   refresh-ocean-maps). It used to be three single passes stacked here,
+   and three passes are mostly cloud: 27% of the water off Orange Beach
+   on 2026-11-30, against 87% for the twelve-day stack. Both images use
+   one log 0.03-30 scale, so they meet without a seam in colour.
    Latest view only: there is no pass snapshot for a past date. */
-const CHL_PASS_KEYS = ['chlh2', 'chlh1', 'chlh0'];   // drawn in this order
+const CHL_PASS_KEYS = ['chlh0'];
 
 /* Suggested-spot colours by edge kind — match the popup copy. */
 export const SPOT_COLORS = {

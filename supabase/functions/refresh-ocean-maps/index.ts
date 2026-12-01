@@ -13,8 +13,10 @@
    Writes to the public `ocean-maps` bucket:
      chl-latest.png    chlorophyll, current 8-day composite
      sst-latest.png    sea surface temp, current daily MUR field
-     chlh0..2-latest.png  chlorophyll, three newest 750 m passes (NOAA-21 VIIRS)
+     chlh0-latest.png  chlorophyll, twelve days of 750 m passes stacked
+                       (built by .github/workflows/chl-composite.yml)
      chld-latest.png   a copy of chlh0, the name older app builds draw
+     chlh1/2-latest.png  blank; older builds draw them under chlh0
      manifest.json     { capturedAt, layers: { chl: {...}, sst: {...} } }
 
    The manifest is what the client checks — it carries per-layer ok/
@@ -70,66 +72,6 @@ const LAYERS = [
   { key: 'chl',  dataset: 'erdMH1chla8day_R2022NRT', variable: 'chlorophyll' },
   { key: 'sst',  dataset: 'jplMURSST41',             variable: 'analysed_sst' },
 ];
-
-/* Sharp chlorophyll: NOAA-21 VIIRS at 750 m, the three newest passes.
-
-   The layer this replaces was NOAA-20 VIIRS at 4 km - one pixel is about
-   two nautical miles, so a 150 nm view of it is visibly squares, and Rob
-   asked whether the picture could be more accurate. It could: the same
-   server publishes the US sector at 750 m (0.0075 deg), five times finer
-   each way. Measured 2026-11-26 over this box: the 4 km layer covered
-   14.8% of it and its newest day was ten days old; one 750 m pass
-   covered 21.4%, three or four stacked about 36%, newest four days old.
-
-   Three passes, not one, because a single day is mostly cloud. The app
-   stacks them oldest-first over the 8-day composite, so the newest clear
-   look wins each pixel.
-
-   Only coastwatch.noaa.gov carries it, so it is fetched from there
-   directly rather than through the host walk. That server answers 502
-   to roughly one request in three and then succeeds on the next, so
-   every fetch here retries. griddap .transparentPng with the same log
-   0.03-30 mg/m3 scale the legend prints. The dataset has an altitude
-   axis with a single 0.0 value, and a time axis of real pass times -
-   which is why the passes are asked for by the time the axis reports
-   rather than as "(last-1)", which this server quietly reads as (last). */
-const CW_ERDDAP = 'https://coastwatch.noaa.gov/erddap';
-const CHL_HI = { dataset: 'noaacwN21VIIRSchlaNSWUSDaily', variable: 'chlor_a', passes: 3 };
-const HI_TRIES = 3;
-
-function chlHiUrl(timeIso: string) {
-  const subset = `${CHL_HI.variable}[(${timeIso})][(0.0)][(${REGION.south}):(${REGION.north})][(${REGION.west}):(${REGION.east})]`;
-  return `${CW_ERDDAP}/griddap/${CHL_HI.dataset}.transparentPng?${subset}&.colorBar=Rainbow||Log|0.03|30|`;
-}
-
-/** The newest pass times, newest first. Empty if the axis cannot be read. */
-async function chlHiTimes(): Promise<string[]> {
-  const url = `${CW_ERDDAP}/griddap/${CHL_HI.dataset}.json?time[last-${CHL_HI.passes - 1}:1:last]`;
-  for (let i = 0; i < HI_TRIES; i++) {
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 20_000);
-    try {
-      const r = await fetch(url, { signal: ctl.signal });
-      if (r.ok) {
-        const rows = (await r.json())?.table?.rows as string[][] | undefined;
-        const times = (rows || []).map((x) => x[0]).filter(Boolean).reverse();
-        if (times.length) return times;
-      }
-    } catch { /* retried below */ } finally { clearTimeout(timer); }
-    await new Promise((res) => setTimeout(res, 1500));
-  }
-  return [];
-}
-
-async function fetchHi(url: string) {
-  let last: { ok: true; bytes: Uint8Array } | { ok: false; error: string } = { ok: false, error: 'not tried' };
-  for (let i = 0; i < HI_TRIES; i++) {
-    last = await fetchLayerFrom(url, CW_ERDDAP);
-    if (last.ok) return last;
-    await new Promise((res) => setTimeout(res, 1500));
-  }
-  return last;
-}
 
 /* SST colour range in °C, by month. Must stay in sync with sstRangeC()
    in src/screens_ocean.jsx, which draws the legend.
@@ -359,32 +301,63 @@ Deno.serve(async (req: Request) => {
     };
   }
 
-  /* The 750 m passes, fetched together: one takes ~16 s to render, and
-     three in a row plus retries would crowd the function's wall clock.
-     chlh0 is the newest. A pass that fails leaves the file already in the
-     bucket alone - an older sharp image beats a hole.
+  /* The sharp chlorophyll picture: one image, already stacked.
+     This used to fetch the three newest 750 m passes and let the app
+     stack them. On 2026-11-30 those three covered 27% of the water off
+     Orange Beach - the rest was cloud - and Rob asked why the map was
+     not complete. Twelve days from two satellites cover 87%, but that
+     is twenty-four 14 MB images, which neither this function nor a
+     phone can stack. So a GitHub workflow (chl-composite.yml) stacks
+     them, newest on top, and leaves one image on the `ocean-data`
+     branch; this copies it into the bucket.
 
-     The newest pass is ALSO written as chld-latest.png. Every app already
-     installed draws that name over the composite, so they get the sharp
-     picture today, without waiting for an update. */
-  const hiTimes = await chlHiTimes();
-  if (!hiTimes.length) results.chlh = { ok: false, error: 'could not read pass times', dataset: CHL_HI.dataset };
-  await Promise.all(hiTimes.map(async (t, i) => {
-    const key = `chlh${i}`;
-    const got = await fetchHi(chlHiUrl(t));
-    if (!got.ok) { results[key] = { ok: false, error: got.error, dataset: CHL_HI.dataset, time: t }; return; }
-    const names = i === 0 ? [`${key}-latest.png`, 'chld-latest.png'] : [`${key}-latest.png`];
-    for (const path of names) {
-      const { error } = await db.storage.from(BUCKET).upload(path, got.bytes, {
-        contentType: 'image/png', upsert: true, cacheControl: '3600',
-      });
-      if (error) { results[key] = { ok: false, error: `upload ${path}: ${error.message}`, dataset: CHL_HI.dataset, time: t }; return; }
+     It is written under the names apps ALREADY installed draw - chlh0
+     and chld - so they get the full picture today, with no update. The
+     two older-pass names they also draw underneath are blanked, because
+     a pass left there from November would otherwise show through every
+     future cloud hole for ever.
+
+     If the copy fails, what is in the bucket is left alone. */
+  const COMPOSITE = 'https://raw.githubusercontent.com/robertboot/know-your-catch/ocean-data';
+  const BLANK_PNG = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0));
+  const put = (path: string, bytes: Uint8Array) => db.storage.from(BUCKET).upload(path, bytes, {
+    contentType: 'image/png', upsert: true, cacheControl: '3600',
+  });
+  try {
+    const stamp = Date.now();   // the raw host caches by URL for five minutes
+    const metaRes = await fetch(`${COMPOSITE}/chl-composite.json?t=${stamp}`);
+    if (!metaRes.ok) throw new Error(`composite details: HTTP ${metaRes.status}`);
+    const meta = await metaRes.json();
+    const b = meta?.bounds || {};
+    // An image drawn on other bounds looks fine and is a hundred miles off.
+    if (b.south !== REGION.south || b.north !== REGION.north || b.west !== REGION.west || b.east !== REGION.east) {
+      throw new Error(`composite bounds ${JSON.stringify(b)} are not this map's`);
+    }
+    const imgRes = await fetch(`${COMPOSITE}/chl-composite.png?t=${stamp}`);
+    if (!imgRes.ok) throw new Error(`composite image: HTTP ${imgRes.status}`);
+    const bytes = new Uint8Array(await imgRes.arrayBuffer());
+    if (bytes.byteLength < 100_000 || bytes[0] !== 0x89 || bytes[1] !== 0x50) throw new Error(`composite image is not a picture (${bytes.byteLength} bytes)`);
+    for (const path of ['chlh0-latest.png', 'chld-latest.png']) {
+      const { error } = await put(path, bytes);
+      if (error) throw new Error(`upload ${path}: ${error.message}`);
+    }
+    for (const path of ['chlh1-latest.png', 'chlh2-latest.png']) {
+      const { error } = await put(path, BLANK_PNG);
+      if (error) throw new Error(`upload ${path}: ${error.message}`);
     }
     published += 1;
-    results[key] = { ok: true, path: names[0], bytes: got.bytes.byteLength, dataset: CHL_HI.dataset, time: t };
-    // The admin Ocean panel reads the daily layer's status under its old key.
-    if (i === 0) results.chld = { ...(results[key] as object), path: 'chld-latest.png' };
-  }));
+    const info = {
+      ok: true, bytes: bytes.byteLength,
+      dataset: 'NOAA-20 + NOAA-21 VIIRS, 750 m, stacked',
+      time: meta.newest_pass, oldest: meta.oldest_pass,
+      passes: meta.passes_used, covers_pct: meta.covers_pct,
+    };
+    results.chlh0 = { ...info, path: 'chlh0-latest.png' };
+    // The admin Ocean panel reads the sharp layer's status under its old key.
+    results.chld = { ...info, path: 'chld-latest.png' };
+  } catch (e) {
+    results.chlh0 = { ok: false, error: e instanceof Error ? e.message : String(e), dataset: 'chlorophyll composite' };
+  }
 
   const manifest = {
     capturedAt,

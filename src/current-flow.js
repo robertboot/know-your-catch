@@ -15,6 +15,7 @@
  * invisibly.
  */
 import L from 'leaflet';
+import { createCurrentField } from './current-field.js';
 
 const KT_TO_DEG_LAT_PER_SEC = 1 / 60 / 3600;   // 1 kt = 1 nm/h = 1/60° lat per hour
 const toRad = (d) => (d * Math.PI) / 180;
@@ -44,52 +45,7 @@ const SPEED_BANDS = [
 const FRAME_MS = 1000 / 30;
 
 export function createCurrentFlowLayer(vectors, { step = 0.25, pane } = {}) {
-  // vectors: [lat, lon, kt, dirDegToward]
-  const byKey = new Map();
-  let minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
-  for (const [lat, lon, kt, dir] of vectors || []) {
-    // Direction is the compass bearing the water flows TOWARD, which is how
-    // a captain says it. Back to components for the maths.
-    const u = Math.sin(toRad(dir)) * kt;   // east
-    const v = Math.cos(toRad(dir)) * kt;   // north
-    byKey.set(`${Math.round(lat / step)},${Math.round(lon / step)}`, [u, v]);
-    if (lat < minLat) minLat = lat; if (lat > maxLat) maxLat = lat;
-    if (lon < minLon) minLon = lon; if (lon > maxLon) maxLon = lon;
-  }
-  const at = (gi, gj) => byKey.get(`${gi},${gj}`) || null;
-
-  /* Where the field actually HAS data.
-     Particles used to be scattered uniformly across the view, which was
-     fine when the data was one region: almost every seed landed on a
-     cell. With the whole basin published the grid is sparse and holey —
-     land, cloud, water below the 0.03 kt floor — so most seeds landed on
-     nothing, died on their first frame and respawned on nothing again.
-     The layer was working; it just spent its thousand particles on empty
-     water. Seeding FROM the cells puts every particle on live data and
-     spreads them the way the field itself is spread. */
-  const cells = [...byKey.keys()].map((k) => {
-    const [gi, gj] = k.split(',');
-    return [Number(gi) * step, Number(gj) * step];
-  });
-
-  /* Bilinear sample. Returns null where the field has no data on any
-     corner — over land, or outside the region — so a particle there dies
-     instead of drifting on a guess. */
-  function sample(lat, lon) {
-    const fi = lat / step, fj = lon / step;
-    const i0 = Math.floor(fi), j0 = Math.floor(fj);
-    const ti = fi - i0, tj = fj - j0;
-    const c00 = at(i0, j0), c10 = at(i0 + 1, j0), c01 = at(i0, j0 + 1), c11 = at(i0 + 1, j0 + 1);
-    // ALL four corners or nothing. Renormalising over partial corners let a
-    // particle coast up to a full cell (~15 nm) past the field's edge —
-    // painting confident flow across the beach and over bare shelf.
-    if (!c00 || !c10 || !c01 || !c11) return null;
-    const u = c00[0] * (1 - ti) * (1 - tj) + c10[0] * ti * (1 - tj)
-            + c01[0] * (1 - ti) * tj + c11[0] * ti * tj;
-    const v = c00[1] * (1 - ti) * (1 - tj) + c10[1] * ti * (1 - tj)
-            + c01[1] * (1 - ti) * tj + c11[1] * ti * tj;
-    return [u, v];
-  }
+  const { cells, sample, bounds: { minLat, maxLat, minLon, maxLon } } = createCurrentField(vectors, step);
 
   const paneName = pane;
   const Flow = L.Layer.extend({

@@ -1,0 +1,136 @@
+"""One chlorophyll picture of the Gulf from twelve days of satellite passes.
+
+Why this exists. A single satellite pass is mostly cloud: on 2026-11-30
+the newest one covered 4.7% of the Gulf box, and the three newest passes
+from one satellite, stacked over the 8-day composite, filled 27% of the
+water off Orange Beach. Rob looked at that map and asked why it was not
+complete. Measured the same day, twelve days of passes from BOTH NOAA-20
+and NOAA-21, newest on top, fill 87%.
+
+Twenty-four full-resolution images cannot be stacked on a phone - each
+is 14 MB once decoded - so they are stacked here, once, into one image.
+
+    newest pass wins every pixel it saw;
+    an older pass shows only through the holes above it.
+
+So the picture is as fresh as the sky allowed at each spot, and the
+metadata says how old the oldest part can be.
+
+Source: NOAA CoastWatch ERDDAP, VIIRS chlorophyll, US sector, 750 m.
+That server answers 502 to roughly one request in three and then works,
+so every fetch retries.
+
+    python scripts/ocean/chl_composite.py OUT_DIR
+"""
+import io
+import json
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+from PIL import Image
+
+ERDDAP = "https://coastwatch.noaa.gov/erddap/griddap"
+DATASETS = ["noaacwN20VIIRSchlNSWUSDaily", "noaacwN21VIIRSchlaNSWUSDaily"]
+DAYS = 12
+# Must match REGION in supabase/functions/refresh-ocean-maps/index.ts and
+# SNAPSHOT_BOUNDS in src/ocean-snapshots.js. An overlay drawn with other
+# bounds looks perfectly reasonable and is a hundred miles wrong.
+S, W, N, E = 22.0, -98.5, 31.5, -77.5
+# The legend prints a log 0.03-30 mg/m3 rainbow; every layer uses it.
+COLORBAR = ".colorBar=Rainbow||Log|0.03|30|"
+TRIES = 4
+
+
+def get(url, timeout=120):
+    last = None
+    for attempt in range(TRIES):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "reelintel-chl-composite"}), timeout=timeout) as r:
+                return r.read()
+        except Exception as e:  # 502s, timeouts: all retried the same way
+            last = e
+            time.sleep(3 + 3 * attempt)
+    raise RuntimeError(f"{url[:110]}… failed {TRIES} times: {last}")
+
+
+def pass_times(dataset):
+    raw = get(f"{ERDDAP}/{dataset}.json?time%5Blast-{DAYS - 1}:1:last%5D", timeout=60)
+    return [row[0] for row in json.loads(raw)["table"]["rows"]]
+
+
+def pass_image(dataset, when):
+    q = f"chlor_a%5B({when})%5D%5B(0.0)%5D%5B({S}):({N})%5D%5B({W}):({E})%5D&{COLORBAR}"
+    data = get(f"{ERDDAP}/{dataset}.transparentPng?{q}")
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise RuntimeError(f"{dataset} {when}: not a PNG")
+    return Image.open(io.BytesIO(data)).convert("RGBA")
+
+
+def coverage(im):
+    h = im.getchannel("A").histogram()
+    return round(100 * (sum(h) - h[0]) / sum(h), 1)
+
+
+def main(out_dir):
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    passes = []
+    for ds in DATASETS:
+        try:
+            passes += [(t, ds) for t in pass_times(ds)]
+        except Exception as e:
+            print(f"! could not list {ds}: {e}")
+    if not passes:
+        sys.exit("no pass times from either satellite - nothing published")
+    passes.sort()  # oldest first, so each later one is laid over it
+
+    canvas = None
+    used, skipped = [], []
+    for when, ds in passes:
+        try:
+            im = pass_image(ds, when)
+        except Exception as e:
+            skipped.append(f"{when[:10]} {ds[6:9]}: {e}")
+            continue
+        if canvas is None:
+            canvas = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        if im.size != canvas.size:
+            im = im.resize(canvas.size, Image.NEAREST)
+        canvas.alpha_composite(im)
+        used.append({"time": when, "satellite": "NOAA-20" if "N20" in ds else "NOAA-21", "covers_pct": coverage(im)})
+        print(f"  + {when[:10]} {ds[6:9]}  {used[-1]['covers_pct']:5.1f}%  -> stack {coverage(canvas):5.1f}%")
+
+    # Refuse to publish a thin picture. Half the passes missing means the
+    # server was having a bad hour, and yesterday's full composite beats
+    # today's partial one.
+    if canvas is None or len(used) < len(passes) // 2 or coverage(canvas) < 15:
+        sys.exit(f"only {len(used)} of {len(passes)} passes, {coverage(canvas) if canvas else 0}% - nothing published")
+
+    # A fully transparent or fully opaque pixel is all this picture has, so
+    # a 255-colour palette plus one clear entry loses nothing a rainbow
+    # ramp shows and cuts the file to a fraction.
+    alpha = canvas.getchannel("A")
+    pal = canvas.convert("RGB").quantize(255, method=Image.Quantize.MEDIANCUT)
+    pal.paste(255, mask=alpha.point(lambda a: 255 if a == 0 else 0))
+    pal.save(out / "chl-composite.png", optimize=True, transparency=255)
+
+    meta = {
+        "schema": "reelintel-chl-composite/v1",
+        "bounds": {"south": S, "west": W, "north": N, "east": E},
+        "size": list(canvas.size),
+        "newest_pass": used[-1]["time"],
+        "oldest_pass": used[0]["time"],
+        "passes_used": len(used),
+        "covers_pct": coverage(canvas),
+        "passes": used,
+        "skipped": skipped,
+    }
+    (out / "chl-composite.json").write_text(json.dumps(meta, indent=1) + "\n")
+    size_kb = (out / "chl-composite.png").stat().st_size // 1024
+    print(f"wrote chl-composite.png {canvas.size} {size_kb} KB · {len(used)} passes · covers {meta['covers_pct']}% · skipped {len(skipped)}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else "ocean-out")
