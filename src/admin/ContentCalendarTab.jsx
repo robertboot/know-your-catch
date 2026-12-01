@@ -27,7 +27,7 @@ const APPROVERS = ['robertb1023@me.com', 'robert@reelintel.ai'];
 
 const iso = (d) => d.toISOString().slice(0, 10);
 const dayLabel = (s) => new Date(s + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
-const blank = () => ({ post_date: iso(new Date()), channel: 'facebook_instagram', kind: 'other', title: '', body: '', link: '', image_url: '', image_note: '', notes: '' });
+const blank = (date) => ({ post_date: date || iso(new Date()), channel: 'facebook_instagram', kind: 'other', title: '', body: '', link: '', image_url: '', image_note: '', notes: '' });
 
 const field = {
   width: '100%', boxSizing: 'border-box', background: T.oceanDeep, color: T.ink,
@@ -42,7 +42,8 @@ export default function ContentCalendarTab() {
   const [me, setMe] = useState('');
   const [edit, setEdit] = useState(null);      // the row being edited, or a blank one
   const [busy, setBusy] = useState(false);
-  const [showOld, setShowOld] = useState(false);
+  const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
+  const [openId, setOpenId] = useState(null);   // the post whose card is showing
   const [uploading, setUploading] = useState(false);
 
   /* The graphic goes to the public `marketing` bucket and its address is
@@ -75,8 +76,28 @@ export default function ContentCalendarTab() {
   useEffect(() => { load(); }, [load]);
 
   const canApprove = APPROVERS.includes(me);
-  const today = iso(new Date());
-  const shown = useMemo(() => rows.filter((r) => showOld || r.post_date >= today || r.status === 'draft' || r.status === 'approved'), [rows, showOld, today]);
+  const today = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+  const local = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  /* The month as whole weeks, Sunday first: the days before the 1st and
+     after the last are drawn too, dimmed, so every row has seven boxes. */
+  const weeks = useMemo(() => {
+    const start = new Date(month); start.setDate(1 - start.getDay());
+    const out = [];
+    for (let w = 0; w < 6; w++) {
+      const row = [];
+      for (let d = 0; d < 7; d++) { const x = new Date(start); x.setDate(start.getDate() + w * 7 + d); row.push(x); }
+      if (w >= 4 && row[0].getMonth() !== month.getMonth()) break;
+      out.push(row);
+    }
+    return out;
+  }, [month]);
+  const byDay = useMemo(() => {
+    const m = new Map();
+    for (const r of rows) { if (!m.has(r.post_date)) m.set(r.post_date, []); m.get(r.post_date).push(r); }
+    return m;
+  }, [rows]);
+  const open = rows.find((r) => r.id === openId) || null;
+  const shiftMonth = (n) => setMonth((m) => new Date(m.getFullYear(), m.getMonth() + n, 1));
   const waiting = rows.filter((r) => r.status === 'draft').length;
 
   const save = async () => {
@@ -93,6 +114,7 @@ export default function ContentCalendarTab() {
     const { error } = await q;
     setBusy(false);
     if (error) { setErr(error.message); return; }
+    if (edit.id) setOpenId(edit.id);
     setEdit(null); load();
   };
 
@@ -107,12 +129,12 @@ export default function ContentCalendarTab() {
   const remove = async (row) => {
     if (!window.confirm('Delete this post from the calendar?')) return;
     const { error } = await client().from('marketing_posts').delete().eq('id', row.id);
-    if (error) setErr(error.message);
+    if (error) setErr(error.message); else setOpenId(null);
     load();
   };
 
   return (
-    <div style={{ display: 'grid', gap: 14, maxWidth: 820 }}>
+    <div style={{ display: 'grid', gap: 14, maxWidth: 980 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <div>
           <SectionLabel>Content calendar</SectionLabel>
@@ -121,7 +143,7 @@ export default function ContentCalendarTab() {
             {' '}Nothing is posted until it is approved here.
           </div>
         </div>
-        <GhostButton onClick={() => setEdit(blank())}>+ Add a post</GhostButton>
+        <GhostButton onClick={() => { setOpenId(null); setEdit(blank()); }}>+ Add a post</GhostButton>
       </div>
 
       {err && <Card style={{ borderColor: T.closed, color: T.closed }}>{err}</Card>}
@@ -180,9 +202,65 @@ export default function ContentCalendarTab() {
       )}
 
       {loading && <div style={{ color: T.inkMute }}>Loading…</div>}
-      {!loading && !shown.length && <Card style={{ color: T.inkMute }}>No posts planned yet. Add one, or Claude will add drafts here for you to approve.</Card>}
 
-      {shown.map((r) => {
+      {/* The month. A post is a coloured line on its day; tapping it opens
+          the post below. Tapping an empty part of a day starts a new post
+          for that date. */}
+      <Card style={{ padding: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
+          <GhostButton onClick={() => shiftMonth(-1)} style={{ padding: '6px 12px' }}>‹</GhostButton>
+          <div style={{ fontWeight: 700, fontSize: 18, color: T.ink }}>
+            {month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
+          </div>
+          <GhostButton onClick={() => shiftMonth(1)} style={{ padding: '6px 12px' }}>›</GhostButton>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4 }}>
+          {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
+            <div key={d} style={{ textAlign: 'center', fontSize: 12, letterSpacing: 1, textTransform: 'uppercase', color: T.inkMute, padding: '2px 0' }}>{d}</div>
+          ))}
+          {weeks.flat().map((d) => {
+            const key = local(d);
+            const inMonth = d.getMonth() === month.getMonth();
+            const posts = byDay.get(key) || [];
+            return (
+              <div key={key} onClick={() => { setOpenId(null); setErr(''); setEdit(blank(key)); }}
+                style={{
+                  minHeight: 84, padding: 4, borderRadius: 8, cursor: 'pointer', minWidth: 0,
+                  background: T.oceanDeep, opacity: inMonth ? 1 : 0.4,
+                  border: `1px solid ${key === today ? T.brass : T.cardEdge}`,
+                }}>
+                <div style={{ fontSize: 13, fontWeight: key === today ? 800 : 500, color: key === today ? T.brass : T.inkMute, textAlign: 'right' }}>{d.getDate()}</div>
+                {posts.map((r) => {
+                  const st = STATUS[r.status] || STATUS.draft;
+                  return (
+                    <div key={r.id} title={`${st.label} — ${r.title || KINDS[r.kind]}`}
+                      onClick={(e) => { e.stopPropagation(); setEdit(null); setErr(''); setOpenId(r.id === openId ? null : r.id); }}
+                      style={{
+                        marginTop: 3, padding: '3px 5px', borderRadius: 5, fontSize: 12, lineHeight: 1.25, fontWeight: 600,
+                        color: T.ink, background: 'rgba(255,255,255,0.06)', borderLeft: `3px solid ${st.color}`,
+                        outline: r.id === openId ? `1.5px solid ${T.brass}` : 'none',
+                        overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflowWrap: 'anywhere',
+                      }}>
+                      {r.title || KINDS[r.kind] || 'Post'}
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+        <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 10, fontSize: 13, color: T.inkMute }}>
+          {Object.entries(STATUS).map(([k, v]) => (
+            <span key={k}><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: v.color, marginRight: 5 }} />{v.label}</span>
+          ))}
+        </div>
+      </Card>
+
+      {!edit && !open && !loading && (
+        <div style={{ color: T.inkMute, fontSize: 15 }}>Tap a post to open it, or tap a day to add one.</div>
+      )}
+
+      {open && !edit && [open].map((r) => {
         const st = STATUS[r.status] || STATUS.draft;
         return (
           <Card key={r.id}>
@@ -217,11 +295,6 @@ export default function ContentCalendarTab() {
         );
       })}
 
-      <div>
-        <GhostButton onClick={() => setShowOld((v) => !v)} style={{ borderColor: T.cardEdge, color: T.inkMute }}>
-          {showOld ? 'Hide past posts' : 'Show past posts'}
-        </GhostButton>
-      </div>
     </div>
   );
 }
