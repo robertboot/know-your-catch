@@ -45,3 +45,6 @@ verify_jwt = false
 # user session.
 [functions.spotlight-upload]
 verify_jwt = false
+
+[functions.rotate-cron-secret]
+verify_jwt = false
