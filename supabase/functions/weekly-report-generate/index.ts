@@ -542,7 +542,10 @@ function seasonEdges(seasonText: string | null, now: Date): Edge[] {
     const ranMarker = /\b(ran|was open|reopened|open)\b/.test(clause);
     const isClosure = /clos/.test(clause) && !ranMarker;
     const start = Date.UTC(y1, m1, d1), end = Date.UTC(y2, m2, d2);
-    if (isClosure) out.push({ kind: 'closes', at: start }, { kind: 'opens', at: end });
+    // A closure's second date is its LAST CLOSED day; the fish opens the
+    // day after. Using the date itself had the email say flounder "opened
+    // yesterday" on Dec 1, the morning it actually reopened.
+    if (isClosure) out.push({ kind: 'closes', at: start }, { kind: 'opens', at: end + 86400000 });
     else           out.push({ kind: 'opens', at: start }, { kind: 'closes', at: end });
   }
   return out;
@@ -553,12 +556,30 @@ function seasonEdges(seasonText: string | null, now: Date): Edge[] {
    more than that it opened a fortnight ago. Recent edges are kept as a
    fallback so a season that just opened is still news to someone who has
    not been out since. */
+/** UTC-midnight of the calendar date it is on the Gulf coast right now. */
+function coastDay(now: Date): number {
+  const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' })
+    .formatToParts(now).reduce((m: Record<string, string>, x) => (m[x.type] = x.value, m), {});
+  return Date.UTC(+p.year, +p.month - 1, +p.day);
+}
+
+/** "OPENS TOMORROW", "CLOSED 3 DAYS AGO" - one wording for the HTML and the plain text. */
+function edgePhrase(kind: string, d: number): string {
+  const closing = kind === 'closes';
+  if (d < 0) return `${closing ? 'closed' : 'opened'} ${Math.abs(d) === 1 ? 'yesterday' : Math.abs(d) + ' days ago'}`;
+  return `${closing ? 'closes' : 'opens'} ${d === 0 ? 'today' : d === 1 ? 'tomorrow' : 'in ' + d + ' days'}`;
+}
+
 function notableEdge(seasonText: string | null, horizonDays: number, lookbackDays: number, now: Date):
     { kind: 'opens' | 'closes'; days: number } | null {
   let future: { kind: 'opens' | 'closes'; days: number } | null = null;
   let past:   { kind: 'opens' | 'closes'; days: number } | null = null;
+  // Whole days between calendar dates on the coast, not between a date
+  // and whatever hour this happens to run at in UTC. Generated at 8 pm
+  // Central, the old arithmetic was already counting from tomorrow.
+  const today = coastDay(now);
   for (const e of seasonEdges(seasonText, now)) {
-    const days = Math.round((e.at - now.getTime()) / 86400000);
+    const days = Math.round((e.at - today) / 86400000);
     if (days >= 0 && days <= horizonDays) {
       if (!future || days < future.days) future = { kind: e.kind, days };
     } else if (days < 0 && days >= -lookbackDays) {
@@ -744,9 +765,7 @@ function renderHtml(p: any, best: Day | undefined): string {
     const closing = c.kind === 'closes';
     const tone = closing ? BAD : GOOD;
     const d = Number(c.days_away);
-    const head = d < 0
-      ? `${closing ? 'CLOSED' : 'OPENED'} ${Math.abs(d) === 1 ? 'YESTERDAY' : Math.abs(d) + ' DAYS AGO'}`
-      : `${closing ? 'CLOSES' : 'OPENS'} ${d === 0 ? 'TODAY' : d === 1 ? 'TOMORROW' : 'IN ' + d + ' DAYS'}`;
+    const head = edgePhrase(c.kind, d).toUpperCase();
     return `
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${CARD};border:1px solid ${EDGE};border-radius:12px;margin-bottom:12px;">
       <tr><td style="padding:9px 15px;border-bottom:1px solid ${EDGE};font-family:${F};font-size:12px;font-weight:bold;letter-spacing:1.2px;color:${tone};">
@@ -1002,7 +1021,7 @@ function renderText(p: any, best: Day | undefined): string {
   } else {
     for (const c of p.changes as any[]) {
       const dd = Number(c.days_away);
-      lines.push(`  [${c.jurisdiction_label}] ${c.species} — ${c.kind.replace(/s$/, dd < 0 ? 'ed' : 's')} ${dd < 0 ? Math.abs(dd) + ' days ago' : 'in ' + dd + ' days'}`);
+      lines.push(`  [${c.jurisdiction_label}] ${c.species} — ${edgePhrase(c.kind, dd)}`);
       if (c.season_text) lines.push(`      ${c.season_text}`);
     }
   }
