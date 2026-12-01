@@ -31,6 +31,7 @@ import TestersTab from './TestersTab.jsx';
 import TripPlanningPanel from './TripPlanningPanel.jsx';
 import ErrorsTab from './ErrorsTab.jsx';
 import WeeklyEmailTab from './WeeklyEmailTab.jsx';
+import ContentCalendarTab from './ContentCalendarTab.jsx';
 import {
   brandAsset, refreshBrandAssets, upsertBrandAsset, deleteBrandAsset,
   iosAppIconPublicUrl, uploadIosAppIcon, deleteIosAppIcon, getIosAppIconMeta,
@@ -365,6 +366,7 @@ function SignedInShell({ email, onExit }) {
       {_t === 'planning'      && !detailView && <TripPlanningPanel />}
       {_t === 'errors'        && !detailView && <ErrorsTab />}
       {_t === 'weekly'        && !detailView && <WeeklyEmailTab />}
+      {_t === 'calendar'      && !detailView && <ContentCalendarTab />}
       {_t === 'legal'         && !detailView && <LegalTab />}
       </>
       ); })()}
@@ -420,6 +422,7 @@ const NAV = [
   {
     label: 'Marketing',
     children: [
+      { key: 'calendar',      label: 'Content Calendar' },
       { key: 'weekly',        label: 'Newsletter' },
       { key: 'branding',      label: 'Branding' },
       { key: 'notifications', label: 'Notifications' },
