@@ -28,6 +28,7 @@ process.env.TZ = process.env.REG_TZ || 'America/Chicago';
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadAppLogic, ROOT } from './lib/app-logic.mjs';
+import { publicRows } from './lib/public-regs.mjs';
 
 const URL_ = process.env.SUPABASE_URL || 'https://hfptpsmdfemduhkueyoz.supabase.co';
 const KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
@@ -35,9 +36,6 @@ const OUT = path.join(ROOT, 'regulations/public/snapshot.json');
 if (!KEY) { console.error('SUPABASE_PUBLISHABLE_KEY is not set'); process.exit(2); }
 
 const { SPECIES, JURISDICTIONS, seasonState } = await loadAppLogic();
-const speciesIds = new Set(SPECIES.map((s) => s.id));
-const jurIds = new Set(JURISDICTIONS.map((j) => j.id));
-
 const res = await fetch(
   `${URL_}/rest/v1/regulations?select=species_id,jurisdiction_id,sector,season_text,min_size_in,max_size_in,bag_limit,boat_limit,notes,verified_at,source_url&status=eq.verified&limit=5000`,
   { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } });
@@ -49,50 +47,9 @@ if (!Array.isArray(live) || live.length < 100) { console.error(`refusing to snap
 
 const today = new Date();
 
-/* Two guards, both learned from pages that went out wrong on 2026-11-30.
-
-   WRONG FISH. A batch entered on 2026-07-14 had slipped by one: Alabama
-   goliath grouper - a prohibited species - carried gray snapper's rule
-   and its page told anglers they could keep ten. Eleven rows were like
-   it. The tell is in the note, which opens by naming a different
-   species and never names its own. Such a row is left out of the public
-   snapshot and reported, rather than printed under the wrong fish.
-
-   ZERO MEANS CLOSED. A bag limit of 0 with a season of "Year-round"
-   produced a page headed Open that then said none may be kept. Whatever
-   the season sentence says, a fish nobody may keep is closed. */
-const nameOf = new Map(SPECIES.map((s) => [s.id, String(s.commonName || '').toLowerCase()]));
-const otherNames = [...nameOf.entries()].filter(([, n]) => n.length > 6);
-function namesAnotherFish(r) {
-  const own = nameOf.get(r.species_id) || '';
-  const note = String(r.notes || '').toLowerCase();
-  if (!note || !own) return null;
-  const ownWords = own.split(/\s+/).filter((w) => w.length > 3);
-  if (ownWords.some((w) => note.includes(w))) return null;
-  const head = note.slice(0, 80);
-  const hit = otherNames.find(([id, n]) => id !== r.species_id && head.includes(n));
-  return hit ? hit[1] : null;
-}
-const suspect = [];
-
-const rows = live
-  .filter((r) => speciesIds.has(r.species_id) && jurIds.has(r.jurisdiction_id) && r.season_text)
-  .filter((r) => { const other = namesAnotherFish(r); if (other) suspect.push(`${r.species_id}/${r.jurisdiction_id} (note is about ${other})`); return !other; })
-  .map((r) => {
-    let st = seasonState(r.season_text, today);
-    if (Number(r.bag_limit) === 0 && r.bag_limit != null && st.status !== 'closed') st = { status: 'closed' };
-    return {
-      s: r.species_id, j: r.jurisdiction_id, sector: r.sector || 'all',
-      season: r.season_text,
-      min: r.min_size_in, max: r.max_size_in, bag: r.bag_limit, boat: r.boat_limit,
-      notes: r.notes || null,
-      verified: r.verified_at ? String(r.verified_at).slice(0, 10) : null,
-      source: r.source_url || null,
-      status: st.status,
-      opens: st.opensOn ? String(st.opensOn).slice(0, 10) : null,
-    };
-  })
-  .sort((a, b) => a.j.localeCompare(b.j) || a.s.localeCompare(b.s) || a.sector.localeCompare(b.sector));
+// The rules for what goes in public, and each row's status today, live in
+// one place shared with the server: scripts/lib/public-regs.mjs.
+const { rows, suspect } = publicRows(live, { SPECIES, JURISDICTIONS, seasonState }, today);
 
 const next = JSON.stringify({ schema: 'reelintel-public-regs/v1', rows }, null, 1) + '\n';
 const prev = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';

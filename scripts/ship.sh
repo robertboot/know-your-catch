@@ -99,6 +99,7 @@ echo "✓ auth gate: web needs an account, app keeps guest"
 node scripts/fishability-test/run.mjs >/dev/null || { echo "✗ fishability scoring FAILED"; node scripts/fishability-test/run.mjs | tail -12; exit 1; }
 node scripts/current-field-test/run.mjs >/dev/null || { echo "✗ current field FAILED"; node scripts/current-field-test/run.mjs | grep FAIL; exit 1; }
 node scripts/tile-cache-test/run.mjs >/dev/null || { echo "✗ saved-image cache FAILED"; node scripts/tile-cache-test/run.mjs | tail -12; exit 1; }
+node scripts/build-season-logic.mjs --check >/dev/null || { echo "✗ the server copy of the season reader is stale — run: node scripts/build-season-logic.mjs, then deploy reg-status and weekly-report-generate"; exit 1; }
 node scripts/season-state-test/run.mjs >/dev/null || { echo "✗ season status FAILED"; node scripts/season-state-test/run.mjs | grep -E "✘|failed"; exit 1; }
 echo "✓ fishability: wind builds its own sea"
 

@@ -86,7 +86,27 @@ ul.list span.s{font-size:12px;font-weight:800}ul.list .open{color:var(--open)}ul
 @media (max-width:520px){h1{font-size:25px}header img{height:32px}.cta{padding:10px 14px;font-size:14px}}
 `;
 
-function shell({ title, description, url, body, jsonld }) {
+/* Every page asks the server what is open TODAY when it is opened, and
+   shows that. What is printed in the page is only as fresh as the last
+   build: on 2026-12-01 the scheduled rebuild did not run and the Florida
+   red snapper page said "Closed · opens December 1" on December 1. The
+   printed answer stays, for search engines and for a reader with no
+   signal; this replaces it with the live one. Anything marked data-rs
+   ("waters|species|sector") is updated. The wording here must match
+   statusOf() above. See supabase/functions/reg-status. */
+const LIVE = `(function(){var q=document.body.getAttribute('data-rq');if(!q||!window.fetch)return;
+fetch('/api/reg-status?'+q).then(function(r){return r.json()}).then(function(d){var m={};(d.rows||[]).forEach(function(r){m[r.j+'|'+r.s+'|'+r.sector]=r});
+function ld(i){return new Date(i+'T12:00:00Z').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'})}
+function st(r){if(r.status==='open')return{c:'open',l:'Open now',s:'is open',k:'Open'};
+if(r.status==='closed')return{c:'closed',l:'Closed now',s:'is closed',k:'Closed'};
+if(r.status==='upcoming')return{c:'closed',l:r.opens?'Closed \u00b7 opens '+ld(r.opens):'Closed \u00b7 opens soon',s:r.opens?'is closed and opens '+ld(r.opens):'is closed and opens soon',k:'Closed'};
+return{c:'unknown',l:'Check the season',s:null,k:'Check'}}
+[].forEach.call(document.querySelectorAll('[data-rs]'),function(el){var r=m[el.getAttribute('data-rs')];if(!r)return;var x=st(r),k=el.getAttribute('data-kind');
+if(k==='badge'){el.className='badge '+x.c;el.textContent=x.l}
+else if(k==='chip'){el.className='s '+x.c;el.textContent=x.k}
+else if(k==='say'&&x.s){el.textContent=el.getAttribute('data-name')+' '+x.s+' in '+el.getAttribute('data-place')+'.'}})}).catch(function(){})})();`;
+
+function shell({ title, description, url, body, jsonld, rq }) {
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -101,7 +121,7 @@ function shell({ title, description, url, body, jsonld }) {
 <meta name="twitter:card" content="summary_large_image">
 <style>${CSS}</style>
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
-</head><body><div class="wrap">
+</head><body${rq ? ` data-rq="${esc(rq)}"` : ''}><div class="wrap">
 <header><a href="/"><img src="/brand/icon-horz.png" alt="ReelIntel" onerror="this.replaceWith(document.createTextNode('ReelIntel'))"></a>
 <a class="cta" href="/app?signup&amp;ref=seo">Get the app free</a></header>
 ${body}
@@ -110,7 +130,7 @@ ${body}
 <a class="cta" href="/app?signup&amp;ref=seo">Use it in your browser</a>
 &nbsp; <a href="https://apps.apple.com/app/reelintel/id6785558103">Get it on the App Store</a></div>
 <footer class="small">ReelIntel is not a regulator and this page is not legal advice. Rules change, sometimes mid-season, and in-season closures can come without notice. Confirm with the agency before you keep a fish. &copy; ReelIntel, LLC &middot; <a href="/">reelintel.ai</a> &middot; <a href="/privacy">Privacy</a></footer>
-</div></body></html>`;
+</div>${rq ? `<script>${LIVE}</script>` : ''}</body></html>`;
 }
 
 function limits(r) {
@@ -162,33 +182,33 @@ for (const jid of ORDER) {
          day their December season was added. */
       const note = r.notes ? `<div class="who" style="margin-top:14px">Who this applies to, and how</div><p class="note" style="margin-top:0">${esc(r.notes)}</p>` : '';
       return `<div class="card">${r.sector !== 'all' ? `<div class="who">${esc(SECTOR[r.sector] || r.sector)}</div>` : ''}
-<span class="badge ${s.cls}">${esc(s.label)}</span>${limits(r)}${note}
+<span class="badge ${s.cls}" data-rs="${esc(`${r.j}|${r.s}|${r.sector}`)}" data-kind="badge">${esc(s.label)}</span>${limits(r)}${note}
 <p class="small" style="margin:12px 0 0">${r.verified ? `Rule last checked against the agency on ${longDate(r.verified)}. ` : ''}${r.source ? `<a href="${esc(r.source)}" rel="nofollow noopener">Source</a>` : ''}</p></div>`;
     }).join('\n');
     const elsewhere = ORDER.filter((o) => o !== jid && groups.get(o)?.has(sp.id)).map((o) => {
-      const s = statusOf(lead(groups.get(o).get(sp.id)));
-      return `<li><a href="/regulations/${WATERS[o].slug}/${sslug(sp.id)}/"><span>${esc(WATERS[o].short)}</span><span class="s ${s.cls}">${s.cls === 'open' ? 'Open' : s.cls === 'closed' ? 'Closed' : 'Check'}</span></a></li>`;
+      const lr = lead(groups.get(o).get(sp.id)), s = statusOf(lr);
+      return `<li><a href="/regulations/${WATERS[o].slug}/${sslug(sp.id)}/"><span>${esc(WATERS[o].short)}</span><span class="s ${s.cls}" data-rs="${esc(`${lr.j}|${lr.s}|${lr.sector}`)}" data-kind="chip">${s.cls === 'open' ? 'Open' : s.cls === 'closed' ? 'Closed' : 'Check'}</span></a></li>`;
     }).join('');
     const body = `<div class="crumb"><a href="/regulations/">Fishing regulations</a> &rsaquo; <a href="/regulations/${W.slug}/">${esc(W.short)}</a></div>
 <h1>${esc(sp.commonName)} in ${esc(W.place)}</h1>
-<p class="lede">${esc(answer)}${sp.scientific ? ` <span class="small"><em>${esc(sp.scientific)}</em></span>` : ''}</p>
+<p class="lede"><span data-rs="${esc(`${main.j}|${main.s}|${main.sector}`)}" data-kind="say" data-name="${esc(sp.commonName)}" data-place="${esc(W.place)}">${esc(answer)}</span>${sp.scientific ? ` <span class="small"><em>${esc(sp.scientific)}</em></span>` : ''}</p>
 ${cards}
-<p class="small">Open or closed is worked out daily from the season dates above. The official rules are set by ${esc(J?.agency || 'the agency')}: <a href="${esc(J?.regsUrl || '#')}" rel="noopener">${esc(J?.agency || 'agency')} regulations</a>.</p>
+<p class="small">Open or closed is worked out from the season dates above each time this page is opened. The official rules are set by ${esc(J?.agency || 'the agency')}: <a href="${esc(J?.regsUrl || '#')}" rel="noopener">${esc(J?.agency || 'agency')} regulations</a>.</p>
 ${elsewhere ? `<h2>${esc(sp.commonName)} in other waters</h2><ul class="list">${elsewhere}</ul>` : ''}`;
     const jsonld = st.say ? { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: [{ '@type': 'Question',
       name: `Is ${sp.commonName.toLowerCase()} season open in ${W.place}?`,
       acceptedAnswer: { '@type': 'Answer', text: `${answer} Season: ${cleanSeason(main.season) || main.season}` } }] } : null;
-    write(`regulations/${W.slug}/${sslug(sp.id)}/index.html`, shell({ title, description, url, body, jsonld }));
+    write(`regulations/${W.slug}/${sslug(sp.id)}/index.html`, shell({ title, description, url, body, jsonld, rq: `s=${sp.id}` }));
     urls.push(url); pages++;
   }
 
-  const items = names.map((sp) => { const s = statusOf(lead(g.get(sp.id)));
-    return `<li><a href="/regulations/${W.slug}/${sslug(sp.id)}/"><span>${esc(sp.commonName)}</span><span class="s ${s.cls}">${s.cls === 'open' ? 'Open' : s.cls === 'closed' ? 'Closed' : 'Check'}</span></a></li>`; }).join('');
+  const items = names.map((sp) => { const lr = lead(g.get(sp.id)), s = statusOf(lr);
+    return `<li><a href="/regulations/${W.slug}/${sslug(sp.id)}/"><span>${esc(sp.commonName)}</span><span class="s ${s.cls}" data-rs="${esc(`${lr.j}|${lr.s}|${lr.sector}`)}" data-kind="chip">${s.cls === 'open' ? 'Open' : s.cls === 'closed' ? 'Closed' : 'Check'}</span></a></li>`; }).join('');
   const url = `${SITE}/regulations/${W.slug}/`;
   write(`regulations/${W.slug}/index.html`, shell({
     title: `${W.short} saltwater fishing regulations: what is open now | ReelIntel`,
     description: `Seasons, size limits and bag limits for ${names.length} saltwater species in ${W.place}, with what is open and closed today.`,
-    url,
+    url, rq: `j=${jid}`,
     body: `<div class="crumb"><a href="/regulations/">Fishing regulations</a></div>
 <h1>${esc(W.short)} saltwater fishing regulations</h1>
 <p class="lede">What is open and closed today in ${esc(W.place)}, for ${names.length} species. Tap one for its season, size and bag limit.</p>

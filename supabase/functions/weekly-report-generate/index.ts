@@ -13,6 +13,8 @@
 */
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+// deno-lint-ignore no-explicit-any
+import * as seasonLogic from '../_shared/season-logic.js';
 import { forecastModelsParam, mergeModelHourly } from '../../../src/forecast-models.js';
 
 // Each edition's forecast comes from ONE point, and the email has to say
@@ -401,15 +403,13 @@ async function handle(req: Request): Promise<Response> {
      14 days" while already closed was one - and a person caught it. From
      2026-12-07 nobody reads these before they send, so the comparison is
      made here: a line that says a season is about to close must be about
-     a season the app calls open, and so on. The app's answer is the
-     public snapshot, rebuilt three times a day by regs-snapshot.yml.
+     a season the app calls open, and so on. The app's answer comes from
+     the app's own season reader, run here on these same rows.
 
-     A line that disagrees is NOT printed. The failure this allows is
-     leaving out a true line on the day a season flips and the snapshot
-     is hours old; the failure it prevents is printing a false one. On
+     A line that disagrees is NOT printed. On
      the automatic pass the line moves to the "left out" list the email
      already prints; by hand it blocks, because then somebody is there. */
-  const appSays = await appSeasonStates();
+  const appSays = appSeasonStates(regs || []);
   const disagreed: Array<Record<string, unknown>> = [];
   if (appSays) {
     for (const c of [...changes] as any[]) {
@@ -755,24 +755,19 @@ const SITE = 'https://www.reelintel.ai';
    pressed a button, and it says plainly that the shirt does not
    depend on it. */
 /* What the app says each season is doing today: "species|waters|sector"
-   -> 'open' | 'closed'. Null when the snapshot cannot be read, in which
-   case nothing is compared and the payload says so. */
-const SNAPSHOT_URL = 'https://raw.githubusercontent.com/robertboot/know-your-catch/'
-  + 'claude/upload-app-assets-NUxRr/regulations/public/snapshot.json';
-async function appSeasonStates(): Promise<Map<string, string> | null> {
+   -> 'open' | 'closed'. Worked out here, now, by the app's own season
+   reader (the generated _shared/season-logic.js) from the rows about to
+   be printed. It first read a snapshot file that a GitHub timer rebuilt;
+   on 2026-12-01 that timer did not run, and a stale answer here would
+   have dropped true lines from Monday's email. */
+function appSeasonStates(regs: any[]): Map<string, string> | null {
   try {
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 12_000);
-    const r = await fetch(`${SNAPSHOT_URL}?t=${Date.now()}`, { signal: ctl.signal });
-    clearTimeout(timer);
-    if (!r.ok) return null;
-    const rows = (await r.json())?.rows;
-    if (!Array.isArray(rows) || rows.length < 100) return null;
+    const verified = (regs || []).filter((r) => r.status === 'verified');
+    const { rows } = (seasonLogic as any).statusRows(verified, (seasonLogic as any).coastNow());
     const out = new Map<string, string>();
     for (const x of rows) {
       // 'upcoming' is the app's word for closed with an opening date set.
-      const st = x.status === 'upcoming' ? 'closed' : String(x.status || 'unknown');
-      out.set(`${x.s}|${x.j}|${x.sector || 'all'}`, st);
+      out.set(`${x.s}|${x.j}|${x.sector || 'all'}`, x.status === 'upcoming' ? 'closed' : String(x.status || 'unknown'));
     }
     return out;
   } catch { return null; }

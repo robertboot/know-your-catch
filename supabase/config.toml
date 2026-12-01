@@ -52,3 +52,7 @@ verify_jwt = false
 # The public sign-up form and the confirm / unsubscribe links.
 [functions.newsletter-subscribe]
 verify_jwt = false
+
+# The public pages ask this what is open today.
+[functions.reg-status]
+verify_jwt = false
