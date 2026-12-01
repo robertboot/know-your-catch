@@ -31,3 +31,28 @@ morning at 6:49 Central. Rob does not talk to Robbie; Claude does.
   do not close it. Robbie re-measures next morning and closes it himself.
 - Needs Rob? Label `robbie:needs-rob` and state the one action.
 - Issues are public. Nothing private or key-shaped goes in them.
+
+## The team: who does what
+Rob approves. Claude Code assigns, tracks and does the technical work.
+- **Robbie** (see above): behind the scenes, free. Health, regulation
+  pages, Facebook ads monitoring, and automations that must run from
+  Rob's Mac or his logins. Never speaks for ReelIntel.
+- **Harper**: the public face. A bot (Grok Bot, on Cursor) with her own
+  email and access to the ReelIntel Facebook Page. She owns store
+  listings and reviews, the Page, tester outreach and Sunday newsletter
+  prep. Her boss and inbox is another bot, **Chief of Staff**, which
+  sends her a brief each weekday.
+- **Assigning Harper work:** open an issue labelled `harper` in the
+  PRIVATE repo `robertboot/reelintel-ops` (use `gh` on the Mac; cloud
+  sessions cannot reach it). She reads open ones at 7:30 AM Central on
+  weekdays, comments when done and adds `harper:done`. Verify, then
+  close it yourself. `needs-rob` means only Rob can act.
+- An issue is an assignment to prepare work, never permission to
+  publish. Nothing public, paid or emailed to anyone but Rob goes out
+  without his explicit OK.
+- Harper stays in character. Two limits: she does not claim to be human
+  when sincerely asked, and she never posts a catch, review or
+  experience that did not happen.
+- At session start, also check:
+  `gh issue list --repo robertboot/reelintel-ops --state open`
+
