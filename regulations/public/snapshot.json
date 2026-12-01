@@ -476,7 +476,7 @@
    "bag": 1,
    "boat": null,
    "notes": "Alabama state waters for gray triggerfish open concurrently with federal Gulf waters. Per Outdoor Alabama's official season page: recreational harvest of gray triggerfish in state waters is open when federal waters are open, and the fish is closed annually in January/February and June/July, corresponding to a spring (Mar 1–May 31) and fall (Aug 1–Dec 31, or until quota met) structure. As of Aug 21, 2026 the fall season window is active. Minimum size is 15 inches fork length, bag limit 1 per person/day; a 20-fish aggregate reef-fish creel limit also applies if not otherwise capped. All harvested gray triggerfish must be reported through Alabama's Snapper Check system.",
-   "verified": "2026-08-21",
+   "verified": "2026-12-01",
    "source": "https://www.outdooralabama.com/alabama-saltwater-season-closures-notices-and-updates",
    "status": "open",
    "opens": null
@@ -538,8 +538,8 @@
    "notes": "Minimum 14 in total length. Harvest is prohibited statewide November 1-30.",
    "verified": "2026-10-31",
    "source": "https://admincode.legislature.state.al.us/administrative-code/220-3-.30",
-   "status": "upcoming",
-   "opens": "2026-12-01"
+   "status": "open",
+   "opens": null
   },
   {
    "s": "gulf_porgy",
@@ -905,13 +905,13 @@
    "s": "scamp",
    "j": "al_state",
    "sector": "all",
-   "season": "Open April 1 - December 31, 2026 (closed January 1 - March 31, 2026); Alabama state waters open/close with the federal Gulf season for scamp grouper",
+   "season": "Open through Dec 31, 2026. Closed Jan 1, 2027 – Jun 30, 2027 with federal waters.",
    "min": 16,
    "max": null,
    "bag": 4,
    "boat": null,
-   "notes": "Scamp is part of Alabama's mixed-species grouper aggregate: 4 fish per person total, with no more than 2 red grouper and 2 gag grouper counted within that aggregate (scamp, black, and yellowfin grouper are not individually sub-capped but share the 4-fish aggregate). Minimum size is 16 inches total length. Alabama state-water season for scamp tracks the Gulf federal season, which for 2026 remains closed Jan 1-Mar 31 and open the rest of the year; NOAA's new fixed Jan1-June30 closure for the 'Other Shallow-Water Grouper' complex (scamp, yellowmouth, black, yellowfin) does not take effect until January 1, 2027.",
-   "verified": "2026-08-13",
+   "notes": "16 in total length; up to 4 per person inside the 4-grouper aggregate. Alabama state waters open and close with the federal season. From Jan 1, 2027 NOAA prohibits harvest of scamp and the other shallow-water groupers from Jan 1 to Jun 30 each year.",
+   "verified": "2026-12-01",
    "source": "https://www.outdooralabama.com/fishing/saltwater-recreational-size-creel-limits",
    "status": "open",
    "opens": null
@@ -1048,8 +1048,8 @@
    "notes": "Minimum 14 in total length. Harvest is prohibited statewide November 1-30.",
    "verified": "2026-10-31",
    "source": "https://admincode.legislature.state.al.us/administrative-code/220-3-.30",
-   "status": "upcoming",
-   "opens": "2026-12-01"
+   "status": "open",
+   "opens": null
   },
   {
    "s": "spanish_mackerel",
@@ -1153,8 +1153,8 @@
    "notes": "Alabama DCNR regulates 'Flounder' as a single category covering all flounder species encountered in state waters (primarily southern and Gulf flounder; summer flounder would fall under this same generic rule if encountered). Recreational limit is 14-inch minimum total length, 5 fish per person per day, with harvest prohibited the entire month of November. Commercial limits differ (40/person or vessel, 80 for gillnet) and do not apply to recreational anglers.",
    "verified": "2026-10-04",
    "source": "https://www.outdooralabama.com/fishing/saltwater-recreational-size-creel-limits",
-   "status": "upcoming",
-   "opens": "2026-12-01"
+   "status": "open",
+   "opens": null
   },
   {
    "s": "swordfish",
@@ -3551,7 +3551,7 @@
    "bag": 1,
    "boat": 2,
    "notes": "Black grouper in Florida Atlantic state waters (including all state waters off Monroe County) is managed jointly with gag grouper under a combined 1-fish-per-person daily bag limit (gag or black, whichever combination) within the broader 3-fish grouper/tilefish aggregate bag limit. Vessel limit is 2 black grouper per vessel per day, not to exceed the bag limit, whichever is more restrictive. Annual closure Jan 1-Apr 30 applies to the shallow-water grouper complex (including black grouper) in Atlantic state and adjacent federal waters. State Reef Fish Angler Designation required for private recreational vessel anglers 16+.",
-   "verified": "2026-08-17",
+   "verified": "2026-12-01",
    "source": "https://myfwc.com/fishing/saltwater/recreational/groupers/",
    "status": "open",
    "opens": null
@@ -3812,6 +3812,21 @@
    "opens": null
   },
   {
+   "s": "common_snook",
+   "j": "fl_atlantic",
+   "sector": "all",
+   "season": "Closed Dec 15, 2026 – Jan 31, 2027 and Jun 1, 2027 – Aug 31, 2027.",
+   "min": 28,
+   "max": 32,
+   "bag": 1,
+   "boat": null,
+   "notes": "Slot limit 28 to 32 in total length; one per person. Snook permit and recreational licence required; hook and line only; must stay whole until ashore. Special rules apply in Biscayne National Park.",
+   "verified": "2026-12-01",
+   "source": "https://myfwc.com/fishing/saltwater/recreational/snook/",
+   "status": "open",
+   "opens": null
+  },
+  {
    "s": "cubera_snapper",
    "j": "fl_atlantic",
    "sector": "all",
@@ -3875,13 +3890,13 @@
    "s": "golden_tilefish",
    "j": "fl_atlantic",
    "sector": "all",
-   "season": "Closed - Atlantic State Waters closed March 27, 2026 through December 31, 2026 (reopens January 1, 2027)",
+   "season": "Closed in federal Atlantic waters Mar 27, 2026 – Dec 31, 2026; Atlantic state waters open year-round.",
    "min": null,
    "max": null,
    "bag": 1,
    "boat": null,
-   "notes": "Golden tilefish has no minimum size limit. Bag limit is 1 golden tilefish per harvester per day, and golden tilefish counts within the 3-fish aggregate bag limit for grouper and tilefish (golden + blueline) species combined in Atlantic state waters. Florida state Atlantic season mirrors the federal South Atlantic recreational closure (closed March 27, 2026 announced by NOAA Fisheries after reaching the 2026 recreational ACL). This is Atlantic-specific; Gulf golden tilefish rules differ (100 lbs/person or 2 fish over 100 lbs, no closed season).",
-   "verified": "2026-09-01",
+   "notes": "No minimum size. 1 per person inside the 3-fish grouper and tilefish aggregate. Golden tilefish live in deep water, which off the Atlantic coast is federal water, so the federal closure is the one that matters in practice.",
+   "verified": "2026-12-01",
    "source": "https://myfwc.com/fishing/saltwater/recreational/tilefish/",
    "status": "upcoming",
    "opens": "2027-01-01"
@@ -3956,10 +3971,10 @@
    "bag": 5,
    "boat": 0,
    "notes": "Currently in the annual harvest closure (Oct 15-Nov 30) to protect pre-spawning aggregations; all flounder caught must be released. When open (Dec 1-Oct 14), min size 14in TL, bag 5/person/day. FWC applies one statewide rule covering both Gulf and Atlantic state waters (and federal waters) for Gulf flounder, Southern flounder, summer flounder, and fringed flounder - no separate Atlantic-only regulation exists. For-hire captain/crew bag limit is 0.",
-   "verified": "2026-10-22",
+   "verified": "2026-12-01",
    "source": "https://myfwc.com/fishing/saltwater/recreational/flounder/",
-   "status": "upcoming",
-   "opens": "2026-12-01"
+   "status": "open",
+   "opens": null
   },
   {
    "s": "gulf_sturgeon",
@@ -4331,7 +4346,7 @@
    "bag": 3,
    "boat": null,
    "notes": "Red grouper is included in Florida's Atlantic Grouper/Tilefish 3-fish aggregate bag limit (not a species-specific bag on top of other groupers). Atlantic state waters (including all Monroe County state waters, both Gulf and Atlantic sides) are closed to harvest of red grouper Jan 1 - Apr 30 each year for spawning protection; season reopens May 1. As of today (Aug 5, 2026) the fishery is open. This is separate from Gulf state waters, which have different (year-round, 2-fish, 4-fish aggregate) rules — this record applies to Atlantic state waters only.",
-   "verified": "2026-08-05",
+   "verified": "2026-12-01",
    "source": "https://myfwc.com/fishing/saltwater/recreational/groupers/",
    "status": "open",
    "opens": null
@@ -4363,8 +4378,8 @@
    "notes": "Open only under Florida's Exempted Fishing Permit, and you must carry a copy of it. Private anglers 16 and older must declare the trip in FWC's Atlantic Red Snapper Reporting System before leaving the dock; an undeclared trip may not keep red snapper. A paying customer on a for-hire trip does not declare, but the boat must be signed up in the Atlantic For-Hire Reef Fish Registry. No minimum size; 1 per person; for-hire captain and crew may keep none. Covers Florida Atlantic state and federal waters.",
    "verified": "2026-11-30",
    "source": "https://myfwc.com/fishing/saltwater/recreational/atlantic-red-snapper/",
-   "status": "upcoming",
-   "opens": "2026-12-01"
+   "status": "open",
+   "opens": null
   },
   {
    "s": "sailfish",
@@ -4451,7 +4466,7 @@
    "bag": 3,
    "boat": null,
    "notes": "Scamp is part of the Atlantic 'shallow water grouper' complex (with black, gag, yellowfin, yellowmouth, red, coney, graysby, red/rock hind) that closes annually Jan 1-Apr 30 in all Atlantic state and federal waters, including Monroe County waters on both the Atlantic and Gulf sides. The 3-fish bag limit is an AGGREGATE limit shared among all Atlantic grouper species plus golden/blueline tilefish, not 3 scamp specifically. This is the Atlantic-side rule only; Gulf scamp regulations (16in min, 4-fish aggregate, year-round) differ and do not apply here.",
-   "verified": "2026-08-05",
+   "verified": "2026-12-01",
    "source": "https://myfwc.com/fishing/saltwater/recreational/groupers/",
    "status": "open",
    "opens": null
@@ -4616,10 +4631,10 @@
    "bag": 5,
    "boat": null,
    "notes": "FWC regulates flounder statewide with one unified rule covering Gulf flounder, Southern flounder, summer flounder, and fringed flounder together; Atlantic and Gulf state waters share identical size/bag/season limits per FWC's official flounder page. Rules apply in both state and federal waters off Florida. As of today (Oct 18, 2026), the fishery is in its annual closed season (Oct 15-Nov 30); it reopens Dec 1, 2026.",
-   "verified": "2026-10-18",
+   "verified": "2026-12-01",
    "source": "https://myfwc.com/fishing/saltwater/recreational/flounder/",
-   "status": "upcoming",
-   "opens": "2026-12-01"
+   "status": "open",
+   "opens": null
   },
   {
    "s": "spanish_mackerel",
@@ -4721,16 +4736,16 @@
    "bag": 5,
    "boat": null,
    "notes": "FWC regulates Gulf flounder, Southern flounder, Summer flounder, and Fringed flounder together under one statewide 'Flounder' rule that applies identically to both Atlantic and Gulf state waters and adjacent federal waters. As of today (Oct 22, 2026) recreational harvest is CLOSED under the annual Oct 15-Nov 30 closure; season reopens Dec 1, 2026. No vessel limit for private anglers; for-hire captain/crew have a 0 bag limit.",
-   "verified": "2026-10-22",
+   "verified": "2026-12-01",
    "source": "https://myfwc.com/fishing/saltwater/recreational/flounder/",
-   "status": "upcoming",
-   "opens": "2026-12-01"
+   "status": "open",
+   "opens": null
   },
   {
    "s": "swordspine_snook",
    "j": "fl_atlantic",
    "sector": "all",
-   "season": "Open now. Closed Dec 15, 2026 – Jan 31, 2027 and Jun 1, 2027 – Aug 31, 2027.",
+   "season": "Closed Dec 15, 2026 – Jan 31, 2027 and Jun 1, 2027 – Aug 31, 2027.",
    "min": 28,
    "max": 32,
    "bag": 1,
@@ -4871,7 +4886,7 @@
    "bag": 3,
    "boat": null,
    "notes": "Yellowmouth grouper is part of Florida's Atlantic shallow-water grouper complex, closed annually Jan 1-Apr 30 for spawning; open May 1-Dec 31. No individual sub-limit for yellowmouth — it counts within the 3-fish Atlantic grouper/tilefish aggregate bag limit per person per day (only 1 of which may be gag or black grouper). This is the Atlantic-specific rule; the Gulf coast has a different (4-fish, year-round) regulation and should not be used for Atlantic state waters.",
-   "verified": "2026-08-05",
+   "verified": "2026-12-01",
    "source": "https://myfwc.com/fishing/saltwater/recreational/groupers/",
    "status": "open",
    "opens": null
@@ -5357,6 +5372,21 @@
    "opens": null
   },
   {
+   "s": "common_snook",
+   "j": "fl_state",
+   "sector": "all",
+   "season": "Closed Dec 1, 2026 – Feb 28, 2027 and May 1, 2027 – Aug 31, 2027.",
+   "min": 28,
+   "max": 33,
+   "bag": 1,
+   "boat": null,
+   "notes": "Slot limit 28 to 33 in total length; one per person. Snook permit and recreational licence required; hook and line only; must stay whole until ashore. Charlotte Harbor and Southwest regions close May 1 – Sept 30 instead.",
+   "verified": "2026-12-01",
+   "source": "https://myfwc.com/fishing/saltwater/recreational/snook/",
+   "status": "closed",
+   "opens": "2027-03-01"
+  },
+  {
    "s": "cubera_snapper",
    "j": "fl_state",
    "sector": "all",
@@ -5486,7 +5516,7 @@
    "bag": 1,
    "boat": null,
    "notes": "Gray Triggerfish in Florida Gulf State Waters has a split annual season (spring and fall segments) with a June 1-July 31 closed spawning period and a Jan 1-Feb 28 closed period. The 1-fish bag limit counts within the 20 reef fish aggregate bag limit. Anglers fishing from a private vessel must have the State Reef Fish Angler Designation. Note: this differs from Florida Atlantic State Waters, which has a 12\" FL minimum size, 10-fish bag limit, and is open year-round.",
-   "verified": "2026-10-03",
+   "verified": "2026-12-01",
    "source": "https://myfwc.com/fishing/saltwater/recreational/triggerfish/",
    "status": "open",
    "opens": null
@@ -5563,8 +5593,8 @@
    "notes": "Minimum 14 in total length. The closure covers gulf, southern, summer and fringed flounder.",
    "verified": "2026-10-31",
    "source": "https://myfwc.com/fishing/saltwater/recreational/flounder/",
-   "status": "upcoming",
-   "opens": "2026-12-01"
+   "status": "open",
+   "opens": null
   },
   {
    "s": "gulf_menhaden",
@@ -6013,8 +6043,8 @@
    "notes": "For private boats in Florida Gulf state and federal waters, and for-hire boats without a federal permit in Gulf state waters only. 16 in total length; 2 per person, inside the 10-snapper aggregate; charter captain and crew may keep none. A free State Reef Fish Angler designation is required on a private boat. FWC added December and Jan 1–4 on Nov 24, 2026.",
    "verified": "2026-11-30",
    "source": "https://myfwc.com/fishing/saltwater/recreational/snappers/",
-   "status": "upcoming",
-   "opens": "2026-12-01"
+   "status": "open",
+   "opens": null
   },
   {
    "s": "sailfish",
@@ -6283,8 +6313,8 @@
    "notes": "Minimum 14 in total length. The closure covers gulf, southern, summer and fringed flounder.",
    "verified": "2026-10-31",
    "source": "https://myfwc.com/fishing/saltwater/recreational/flounder/",
-   "status": "upcoming",
-   "opens": "2026-12-01"
+   "status": "open",
+   "opens": null
   },
   {
    "s": "spanish_mackerel",
@@ -6401,10 +6431,10 @@
    "bag": 5,
    "boat": null,
    "notes": "FWC regulates all flounder species (Gulf, Southern, Summer, and Fringed flounder) under a single 'Flounder' rule applying to both Gulf and Atlantic state waters, plus adjacent federal waters. As of today (Oct 22, 2026), the annual recreational harvest closure is in effect; season reopens Dec 1, 2026. Legal gear: spears, gigs, hook-and-line, seine, cast net. For-hire captain/crew have a 0 bag limit.",
-   "verified": "2026-10-22",
+   "verified": "2026-12-01",
    "source": "https://myfwc.com/fishing/saltwater/recreational/flounder/",
-   "status": "upcoming",
-   "opens": "2026-12-01"
+   "status": "open",
+   "opens": null
   },
   {
    "s": "swordfish",
@@ -6425,7 +6455,7 @@
    "s": "swordspine_snook",
    "j": "fl_state",
    "sector": "all",
-   "season": "Open now. Closed Dec 1, 2026 – Feb 28, 2027 and May 1, 2027 – Aug 31, 2027.",
+   "season": "Closed Dec 1, 2026 – Feb 28, 2027 and May 1, 2027 – Aug 31, 2027.",
    "min": 28,
    "max": 33,
    "bag": 1,
@@ -6433,8 +6463,8 @@
    "notes": "Managed under the same FWC snook rule as common snook. Swordspine snook reaches about 15 inches, so it never meets the 28-inch slot - in practice it is catch and release. FWC also calls it rare on the west coast.",
    "verified": "2026-11-10",
    "source": "https://myfwc.com/fishing/saltwater/recreational/snook/",
-   "status": "open",
-   "opens": null
+   "status": "closed",
+   "opens": "2027-03-01"
   },
   {
    "s": "tarpon",
@@ -7001,10 +7031,10 @@
    "bag": 10,
    "boat": null,
    "notes": "LDWF does not set a separate regulation for Gulf flounder (Paralichthys albigutta); its recreational 'flounder' rules (listed under 'Southern Flounder' in LDWF publications) apply to all flounder species taken in Louisiana state waters. No minimum/maximum size limit applies. Possession limit equals the daily bag limit (10/person). Annual closure Oct 15 - Nov 30 applies to all gear, recreational and commercial.",
-   "verified": "2026-10-20",
-   "source": "https://www.wlf.louisiana.gov/assets/Resources/Publications/Regulations/26LAFW.pdf",
-   "status": "upcoming",
-   "opens": "2026-12-01"
+   "verified": "2026-12-01",
+   "source": "https://www.wlf.louisiana.gov/page/recreational-saltwater-finfish",
+   "status": "open",
+   "opens": null
   },
   {
    "s": "king_mackerel",
@@ -7361,10 +7391,10 @@
    "bag": 10,
    "boat": null,
    "notes": "No minimum/maximum size limit for Southern Flounder in Louisiana state waters. Daily take and possession limit is 10 fish per person. Annual closed season (no harvest/possession allowed) runs October 15 through November 30 each year for both recreational and commercial sectors, statewide, all gear types. As of today (Oct 14, 2026), the season is open but closes tomorrow.",
-   "verified": "2026-10-14",
+   "verified": "2026-12-01",
    "source": "https://www.wlf.louisiana.gov/page/recreational-saltwater-finfish",
-   "status": "upcoming",
-   "opens": "2026-12-01"
+   "status": "open",
+   "opens": null
   },
   {
    "s": "spanish_mackerel",
@@ -8996,7 +9026,7 @@
    "bag": 5,
    "boat": null,
    "notes": "TPWD's flounder bag and length limits apply collectively to all flounder species, hybrids, and subspecies in Texas state waters — including Gulf flounder, Southern flounder, and fringed flounder — there is no separate Gulf-flounder-specific limit. Daily bag and possession limit is 5 fish with a 15-inch minimum total length and no maximum. The fishery is closed annually Nov 1 through Dec 14 (bag limit drops to 0 during that window) to protect the fall spawning migration; it reopens Dec 15.",
-   "verified": "2026-10-22",
+   "verified": "2026-12-01",
    "source": "https://tpwd.texas.gov/regulations/outdoor-annual/fishing/saltwater-fishing/bag-length-limits/flounder-bag-length-limits",
    "status": "upcoming",
    "opens": "2026-12-15"
@@ -9341,7 +9371,7 @@
    "bag": 5,
    "boat": null,
    "notes": "Applies to all flounder species, hybrids and subspecies (southern, Gulf, etc.) combined. Daily bag is 5 fish with a 15-inch minimum total length and no maximum, EXCEPT during the annual Nov 1 - Dec 14 closure when the bag limit drops to 0 and no flounder may be kept by any method. Possession limit equals the daily bag (5). As of today (Oct 22, 2026), the fishery is currently OPEN (closure begins Nov 1, 2026).",
-   "verified": "2026-10-22",
+   "verified": "2026-12-01",
    "source": "https://tpwd.texas.gov/regulations/outdoor-annual/fishing/saltwater-fishing/bag-length-limits/flounder-bag-length-limits",
    "status": "upcoming",
    "opens": "2026-12-15"
