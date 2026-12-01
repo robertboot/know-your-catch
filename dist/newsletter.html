@@ -43,7 +43,8 @@
     <p class="lead">One free email every Monday morning: what opened, what closed, and the week's offshore forecast for your water.</p>
     <form id="f" class="card" novalidate>
       <label for="water">Your water</label>
-      <select id="water" name="jurisdiction">
+      <select id="water" name="jurisdiction" required>
+        <option value="" selected disabled>Choose your water…</option>
         <option value="al_state">Alabama</option>
         <option value="fl_state">Florida Gulf</option>
         <option value="fl_atlantic">Florida Atlantic</option>
@@ -89,6 +90,9 @@
     e.preventDefault();
     var email = document.getElementById('email').value.trim();
     err.hidden = true;
+    // Nobody is assumed to fish anywhere: a post goes to every state, so
+    // the reader says which water they want before anything is sent.
+    if (!names[water.value]) { err.textContent = 'Choose your water first.'; err.hidden = false; water.focus(); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { err.textContent = 'That does not look like an email address.'; err.hidden = false; return; }
     btn.disabled = true; btn.textContent = 'Sending…';
     fetch('/api/newsletter', {
