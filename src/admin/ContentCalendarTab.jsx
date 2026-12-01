@@ -27,7 +27,7 @@ const APPROVERS = ['robertb1023@me.com', 'robert@reelintel.ai'];
 
 const iso = (d) => d.toISOString().slice(0, 10);
 const dayLabel = (s) => new Date(s + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
-const blank = () => ({ post_date: iso(new Date()), channel: 'facebook_instagram', kind: 'other', title: '', body: '', link: '', image_note: '', notes: '' });
+const blank = () => ({ post_date: iso(new Date()), channel: 'facebook_instagram', kind: 'other', title: '', body: '', link: '', image_url: '', image_note: '', notes: '' });
 
 const field = {
   width: '100%', boxSizing: 'border-box', background: T.oceanDeep, color: T.ink,
@@ -43,6 +43,24 @@ export default function ContentCalendarTab() {
   const [edit, setEdit] = useState(null);      // the row being edited, or a blank one
   const [busy, setBusy] = useState(false);
   const [showOld, setShowOld] = useState(false);
+  const [uploading, setUploading] = useState(false);
+
+  /* The graphic goes to the public `marketing` bucket and its address is
+     kept on the post. A new name every time, so replacing a picture
+     never shows an older one from a cache. */
+  const pickImage = async (file) => {
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) { setErr('That picture is over 10 MB. Use a smaller one.'); return; }
+    setUploading(true); setErr('');
+    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+    const name = `${iso(new Date())}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
+    const c = client();
+    const { error } = await c.storage.from('marketing').upload(name, file, { contentType: file.type || undefined, upsert: false });
+    setUploading(false);
+    if (error) { setErr(`Picture did not upload: ${error.message}`); return; }
+    const { data } = c.storage.from('marketing').getPublicUrl(name);
+    setEdit((e) => ({ ...e, image_url: data.publicUrl }));
+  };
 
   const load = useCallback(async () => {
     setLoading(true); setErr('');
@@ -67,7 +85,8 @@ export default function ContentCalendarTab() {
     const c = client();
     const fields = {
       post_date: edit.post_date, channel: edit.channel, kind: edit.kind, title: edit.title.trim(),
-      body: edit.body, link: edit.link?.trim() || null, image_note: edit.image_note?.trim() || null,
+      body: edit.body, link: edit.link?.trim() || null, image_url: edit.image_url || null,
+      image_note: edit.image_note?.trim() || null,
       notes: edit.notes?.trim() || null,
     };
     const q = edit.id ? c.from('marketing_posts').update(fields).eq('id', edit.id) : c.from('marketing_posts').insert(fields);
@@ -129,7 +148,23 @@ export default function ContentCalendarTab() {
               <textarea style={{ ...field, minHeight: 220, lineHeight: 1.5 }} value={edit.body} onChange={(e) => setEdit({ ...edit, body: e.target.value })} /></label>
             <label><span style={small}>Link (optional)</span>
               <input style={field} value={edit.link || ''} onChange={(e) => setEdit({ ...edit, link: e.target.value })} /></label>
-            <label><span style={small}>Photo to use (optional — say which one)</span>
+            <div>
+              <span style={small}>Graphic (optional)</span>
+              {edit.image_url && (
+                <div style={{ marginBottom: 8 }}>
+                  <img src={edit.image_url} alt="" style={{ display: 'block', maxWidth: '100%', maxHeight: 280, borderRadius: 8, border: `1px solid ${T.cardEdge}` }} />
+                </div>
+              )}
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                <label style={{ border: `1.5px solid ${T.brass}`, color: T.brass, padding: '10px 14px', borderRadius: 6, fontSize: 16, fontWeight: 600, cursor: 'pointer' }}>
+                  {uploading ? 'Uploading…' : (edit.image_url ? 'Replace graphic' : 'Choose a graphic')}
+                  <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" style={{ display: 'none' }} disabled={uploading}
+                    onChange={(e) => { pickImage(e.target.files?.[0]); e.target.value = ''; }} />
+                </label>
+                {edit.image_url && <GhostButton onClick={() => setEdit({ ...edit, image_url: '' })} style={{ borderColor: T.cardEdge, color: T.inkMute }}>Remove</GhostButton>}
+              </div>
+            </div>
+            <label><span style={small}>Note about the graphic (optional)</span>
               <input style={field} value={edit.image_note || ''} onChange={(e) => setEdit({ ...edit, image_note: e.target.value })} /></label>
             <label><span style={small}>Notes for Harper or Claude (optional, never posted)</span>
               <input style={field} value={edit.notes || ''} onChange={(e) => setEdit({ ...edit, notes: e.target.value })} /></label>
@@ -137,7 +172,7 @@ export default function ContentCalendarTab() {
               <div style={{ color: T.warn, fontSize: 14 }}>This post is approved. If you change its words it goes back to needing approval.</div>
             )}
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <GhostButton onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</GhostButton>
+              <GhostButton onClick={save} disabled={busy || uploading}>{busy ? 'Saving…' : 'Save'}</GhostButton>
               <GhostButton onClick={() => { setEdit(null); setErr(''); }} style={{ borderColor: T.cardEdge, color: T.inkMute }}>Cancel</GhostButton>
             </div>
           </div>
@@ -159,8 +194,9 @@ export default function ContentCalendarTab() {
               {CHANNELS[r.channel] || r.channel} · {KINDS[r.kind] || r.kind}{r.title ? ` · ${r.title}` : ''}{r.created_by ? ` · added by ${r.created_by}` : ' · drafted by Claude'}
             </div>
             <div style={{ whiteSpace: 'pre-wrap', color: T.ink, fontSize: 16, lineHeight: 1.5, marginTop: 12, padding: 12, background: T.oceanDeep, borderRadius: 8, overflowWrap: 'anywhere' }}>{r.body}</div>
+            {r.image_url && <img src={r.image_url} alt="" style={{ display: 'block', maxWidth: '100%', maxHeight: 360, borderRadius: 8, marginTop: 10, border: `1px solid ${T.cardEdge}` }} />}
             {r.link && <div style={{ fontSize: 14, marginTop: 8, overflowWrap: 'anywhere' }}><span style={{ color: T.inkMute }}>Link: </span><a href={r.link} target="_blank" rel="noreferrer" style={{ color: T.brass }}>{r.link}</a></div>}
-            {r.image_note && <div style={{ fontSize: 14, marginTop: 4, color: T.inkMute }}>Photo: {r.image_note}</div>}
+            {r.image_note && <div style={{ fontSize: 14, marginTop: 4, color: T.inkMute }}>Graphic note: {r.image_note}</div>}
             {r.notes && <div style={{ fontSize: 14, marginTop: 4, color: T.inkMute }}>Notes: {r.notes}</div>}
             {r.status === 'approved' && <div style={{ fontSize: 13, marginTop: 6, color: T.inkMute }}>Approved by {r.approved_by || '—'}</div>}
             {r.posted_url && <div style={{ fontSize: 14, marginTop: 4 }}><a href={r.posted_url} target="_blank" rel="noreferrer" style={{ color: T.brass }}>See the post</a></div>}
@@ -173,7 +209,7 @@ export default function ContentCalendarTab() {
                   if (url !== null) setStatus(r, 'posted', { posted_url: url.trim() || null });
                 }}>Mark as posted</GhostButton>
               )}
-              {r.status !== 'posted' && <GhostButton disabled={busy} onClick={() => { setErr(''); setEdit({ ...r, link: r.link || '', image_note: r.image_note || '', notes: r.notes || '' }); }} style={{ borderColor: T.cardEdge, color: T.ink }}>Edit</GhostButton>}
+              {r.status !== 'posted' && <GhostButton disabled={busy} onClick={() => { setErr(''); setEdit({ ...r, link: r.link || '', image_url: r.image_url || '', image_note: r.image_note || '', notes: r.notes || '' }); }} style={{ borderColor: T.cardEdge, color: T.ink }}>Edit</GhostButton>}
               {r.status === 'draft' && <GhostButton disabled={busy} onClick={() => setStatus(r, 'skipped')} style={{ borderColor: T.cardEdge, color: T.inkMute }}>Skip</GhostButton>}
               {r.status !== 'posted' && <GhostButton disabled={busy} onClick={() => remove(r)} style={{ borderColor: T.cardEdge, color: T.inkMute }}>Delete</GhostButton>}
             </div>
