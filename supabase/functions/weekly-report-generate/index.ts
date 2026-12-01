@@ -539,8 +539,16 @@ function seasonEdges(seasonText: string | null, now: Date): Edge[] {
        email announced that red snapper OPENED YESTERDAY, on the day the
        for-hire season shut. A past-tense marker says the range is the
        open window whatever state the sentence opens with. */
-    const ranMarker = /\b(ran|was open|reopened|open)\b/.test(clause);
-    const isClosure = /clos/.test(clause) && !ranMarker;
+    /* Whichever word sits NEAREST the dates decides. "Closed — ran Jun 1
+       – Oct 26" ends on "ran", so the range is the open window. "Open
+       year-round except closed November 1 - December 14" ends on
+       "closed", so it is a closure - and reading it by "open" alone had
+       the Texas issue announce that flounder "closes in 14 days" in the
+       middle of its closure. */
+    const lastOf = (re: RegExp) => { let i = -1; for (const m of clause.matchAll(re)) i = m.index ?? i; return i; };
+    const closAt = lastOf(/clos/g);
+    const ranAt = lastOf(/\b(?:ran|was open|reopened|open)\b/g);
+    const isClosure = closAt >= 0 && closAt > ranAt;
     const start = Date.UTC(y1, m1, d1), end = Date.UTC(y2, m2, d2);
     // A closure's second date is its LAST CLOSED day; the fish opens the
     // day after. Using the date itself had the email say flounder "opened
@@ -563,11 +571,18 @@ function coastDay(now: Date): number {
   return Date.UTC(+p.year, +p.month - 1, +p.day);
 }
 
-/** "OPENS TOMORROW", "CLOSED 3 DAYS AGO" - one wording for the HTML and the plain text. */
-function edgePhrase(kind: string, d: number): string {
+/** "opens Tue, Dec 1", "closed Mon, Nov 16" - one wording for the HTML and
+    the plain text.
+
+    A date, not "tomorrow" or "in 3 days". An issue is generated one day
+    and approved and sent on another, and a relative phrase is right only
+    on the day it was written: generated Monday evening, "opens tomorrow"
+    reaches inboxes on Tuesday morning saying the wrong day. `base` is the
+    coast's calendar day at generation and `d` the whole days from it. */
+function edgePhrase(kind: string, d: number, base: number): string {
   const closing = kind === 'closes';
-  if (d < 0) return `${closing ? 'closed' : 'opened'} ${Math.abs(d) === 1 ? 'yesterday' : Math.abs(d) + ' days ago'}`;
-  return `${closing ? 'closes' : 'opens'} ${d === 0 ? 'today' : d === 1 ? 'tomorrow' : 'in ' + d + ' days'}`;
+  const when = new Date(base + d * 86400000).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  return `${d < 0 ? (closing ? 'closed' : 'opened') : (closing ? 'closes' : 'opens')} ${when}`;
 }
 
 function notableEdge(seasonText: string | null, horizonDays: number, lookbackDays: number, now: Date):
@@ -765,7 +780,7 @@ function renderHtml(p: any, best: Day | undefined): string {
     const closing = c.kind === 'closes';
     const tone = closing ? BAD : GOOD;
     const d = Number(c.days_away);
-    const head = edgePhrase(c.kind, d).toUpperCase();
+    const head = edgePhrase(c.kind, d, coastDay(new Date(p.fetched_at || Date.now()))).toUpperCase();
     return `
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${CARD};border:1px solid ${EDGE};border-radius:12px;margin-bottom:12px;">
       <tr><td style="padding:9px 15px;border-bottom:1px solid ${EDGE};font-family:${F};font-size:12px;font-weight:bold;letter-spacing:1.2px;color:${tone};">
@@ -1021,7 +1036,7 @@ function renderText(p: any, best: Day | undefined): string {
   } else {
     for (const c of p.changes as any[]) {
       const dd = Number(c.days_away);
-      lines.push(`  [${c.jurisdiction_label}] ${c.species} — ${edgePhrase(c.kind, dd)}`);
+      lines.push(`  [${c.jurisdiction_label}] ${c.species} — ${edgePhrase(c.kind, dd, coastDay(new Date(p.fetched_at || Date.now())))}`);
       if (c.season_text) lines.push(`      ${c.season_text}`);
     }
   }
