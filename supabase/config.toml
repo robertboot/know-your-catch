@@ -40,3 +40,8 @@ verify_jwt = false
 # Cron-invoked with x-cron-secret — no user JWT.
 [functions.find-hotspots]
 verify_jwt = false
+
+# Robbie files the newsletter's featured photo with his own key, not a
+# user session.
+[functions.spotlight-upload]
+verify_jwt = false

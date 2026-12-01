@@ -394,6 +394,40 @@ async function handle(req: Request): Promise<Response> {
     }
   }
 
+  /* Does each line agree with what the app shows today?
+     This email reads seasons with its own code (seasonEdges); the app
+     and the public pages read them with another (seasonState). The week
+     of 2026-11-30 they disagreed three times - Texas flounder "closes in
+     14 days" while already closed was one - and a person caught it. From
+     2026-12-07 nobody reads these before they send, so the comparison is
+     made here: a line that says a season is about to close must be about
+     a season the app calls open, and so on. The app's answer is the
+     public snapshot, rebuilt three times a day by regs-snapshot.yml.
+
+     A line that disagrees is NOT printed. The failure this allows is
+     leaving out a true line on the day a season flips and the snapshot
+     is hours old; the failure it prevents is printing a false one. On
+     the automatic pass the line moves to the "left out" list the email
+     already prints; by hand it blocks, because then somebody is there. */
+  const appSays = await appSeasonStates();
+  const disagreed: Array<Record<string, unknown>> = [];
+  if (appSays) {
+    for (const c of [...changes] as any[]) {
+      const want = c.days_away === 0 ? null
+        : c.kind === 'closes' ? (c.days_away > 0 ? 'open' : 'closed')
+        : (c.days_away > 0 ? 'closed' : 'open');
+      const got = appSays.get(`${c.species_id}|${c.jurisdiction_id}|${c.sector || 'all'}`);
+      if (!want || !got || got === 'unknown' || got === want) continue;
+      blockers.push({ species_id: c.species_id, jurisdiction_id: c.jurisdiction_id,
+        reason: 'app_disagrees', email_says: `${c.kind} in ${c.days_away} d`, app_says: got });
+      if (autoMode) {
+        const i = changes.indexOf(c);
+        if (i >= 0) disagreed.push(...changes.splice(i, 1));
+      }
+    }
+    autoDropped.push(...disagreed);
+  }
+
   // ---- forecast --------------------------------------------------------
   const days = await weekForecast(jur.lat, jur.lon);
 
@@ -445,7 +479,8 @@ async function handle(req: Request): Promise<Response> {
     place: jur.place, lat: jur.lat, lon: jur.lon,
     fetched_at: new Date().toISOString(),
     days, changes, blockers, recipient_count: recipients.length,
-    summary, date_range: dateRange, spotlight: PB_SPOTLIGHT, desktop_ad: DESKTOP_AD,
+    summary, date_range: dateRange, spotlight: await weekSpotlight(db, week), desktop_ad: DESKTOP_AD,
+    app_check: appSays ? { compared: true, left_out: disagreed.length } : { compared: false },
     excluded: [...excluded, ...autoDropped].map((c: any) => ({ species: c.species, species_id: c.species_id,
       jurisdiction_id: c.jurisdiction_id, jurisdiction_label: c.jurisdiction_label })),
     // Not a blocker — the updater's own backlog, surfaced so it is
@@ -480,8 +515,26 @@ async function handle(req: Request): Promise<Response> {
     .select('id, status').single();
   if (saveErr) return json({ error: 'save_failed', detail: saveErr.message }, 500);
 
+  /* Monday's unattended send. The scheduler - and only the scheduler,
+     this is refused from an admin's browser session - may ask for the
+     draft it just built to be approved, so the postman
+     (weekly-report-send) carries it. Rob asked for this on 2026-12-01:
+     he has a day job and the newsletter must not wait on him. What stands
+     in for his read is above: unverified lines dropped, lines the app
+     disagrees with dropped, both disclosed in the email. An edition with
+     no forecast days is not approved; that is an empty email. */
+  let autoApproved = false;
+  if (body.auto_approve === true && presented === SECRET && autoMode
+      && saved.status === 'draft' && days.length >= 3) {
+    const { error: apErr } = await db.from('weekly_emails')
+      .update({ status: 'approved', approved_by: 'auto@reelintel.ai', approved_at: new Date().toISOString() })
+      .eq('id', saved.id).eq('status', 'draft');
+    autoApproved = !apErr;
+  }
+
   return json({
-    ok: true, id: saved.id, status: saved.status, week_start: week,
+    ok: true, id: saved.id, status: autoApproved ? 'approved' : saved.status, week_start: week,
+    auto_approved: autoApproved, has_spotlight: !!payload.spotlight,
     recipients: recipients.length, changes: changes.length, blocked: blockers.length,
     refresh_started: refreshStarted, excluded: excluded.length + autoDropped.length,
     auto_dropped: autoDropped.length,
@@ -701,6 +754,52 @@ const SITE = 'https://www.reelintel.ai';
    is a choice they make rather than one made for them by having
    pressed a button, and it says plainly that the shirt does not
    depend on it. */
+/* What the app says each season is doing today: "species|waters|sector"
+   -> 'open' | 'closed'. Null when the snapshot cannot be read, in which
+   case nothing is compared and the payload says so. */
+const SNAPSHOT_URL = 'https://raw.githubusercontent.com/robertboot/know-your-catch/'
+  + 'claude/upload-app-assets-NUxRr/regulations/public/snapshot.json';
+async function appSeasonStates(): Promise<Map<string, string> | null> {
+  try {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 12_000);
+    const r = await fetch(`${SNAPSHOT_URL}?t=${Date.now()}`, { signal: ctl.signal });
+    clearTimeout(timer);
+    if (!r.ok) return null;
+    const rows = (await r.json())?.rows;
+    if (!Array.isArray(rows) || rows.length < 100) return null;
+    const out = new Map<string, string>();
+    for (const x of rows) {
+      // 'upcoming' is the app's word for closed with an opening date set.
+      const st = x.status === 'upcoming' ? 'closed' : String(x.status || 'unknown');
+      out.set(`${x.s}|${x.j}|${x.sector || 'all'}`, st);
+    }
+    return out;
+  } catch { return null; }
+}
+
+/* The featured catch, from the newsletter_spotlight table.
+   It used to be the constant below, changed by hand and deployed every
+   week. Now Rob drops a photo in a folder on his Mac and Robbie files it
+   here (spotlight-upload). The newest photo not already used in an
+   EARLIER week is this week's; it is stamped with the week so all six
+   waters carry the same one and next week does not repeat it. No photo
+   means no spotlight block, and the email goes out without it - a late
+   photo must never hold the newsletter. */
+async function weekSpotlight(db: any, week: string):
+    Promise<{ image: string; alt: string; headline: string; body: string } | null> {
+  try {
+    const { data } = await db.from('newsletter_spotlight')
+      .select('id, image_url, alt, headline, body, used_week')
+      .or(`used_week.is.null,used_week.eq.${week}`)
+      .order('created_at', { ascending: false }).limit(1);
+    const row = data?.[0];
+    if (!row) return null;
+    if (!row.used_week) await db.from('newsletter_spotlight').update({ used_week: week }).eq('id', row.id);
+    return { image: row.image_url, alt: row.alt, headline: row.headline, body: row.body || '' };
+  } catch { return null; }
+}
+
 /* This week's featured personal best. One block to change each week:
    swap the image in public/brand, the three lines here, and the
    spotlight is done. Set to null and the section falls back to the ask
@@ -931,7 +1030,7 @@ function renderHtml(p: any, best: Day | undefined): string {
       </td></tr>` : ''}
       ${p.spotlight ? `<tr><td style="padding:22px 22px 0;font-family:${F};">
         <div style="font-size:12px;font-weight:bold;letter-spacing:1.6px;color:${GOLD};text-transform:uppercase;">This week&rsquo;s catch</div>
-        <img src="${SITE}/brand/${esc(p.spotlight.image)}" width="560" alt="${esc(p.spotlight.alt)}"
+        <img src="${/^https:\/\//.test(p.spotlight.image) ? esc(p.spotlight.image) : `${SITE}/brand/${esc(p.spotlight.image)}`}" width="560" alt="${esc(p.spotlight.alt)}"
              style="display:block;width:100%;max-width:560px;height:auto;border-radius:12px;border:0;margin:12px auto 0;">
         <div style="font-size:19px;font-weight:bold;color:${INK};padding-top:14px;">${esc(p.spotlight.headline)}</div>
         <div style="font-size:14px;color:${SOFT};line-height:1.6;padding-top:6px;">${esc(p.spotlight.body)}</div>
