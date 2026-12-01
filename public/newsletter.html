@@ -70,6 +70,13 @@
   var q = new URLSearchParams(location.search);
   var names = { al_state: 'Alabama', fl_state: 'Florida Gulf', fl_atlantic: 'Florida Atlantic', ms_state: 'Mississippi', la_state: 'Louisiana', tx_state: 'Texas' };
   var water = document.getElementById('water'), done = document.getElementById('done'), ask = document.getElementById('ask');
+  // Short links for posts: reelintel.ai/alerts/florida opens with Florida
+  // picked and counts as coming from a post, with nothing after the name
+  // for a reader to wonder about.
+  var short = { alabama: 'al_state', florida: 'fl_state', 'florida-atlantic': 'fl_atlantic', mississippi: 'ms_state', louisiana: 'la_state', texas: 'tx_state' };
+  var m = location.pathname.match(/^\/alerts(?:\/([a-z-]+))?\/?$/);
+  var fromPost = !!m;
+  if (m && short[m[1]]) water.value = short[m[1]];
   if (names[q.get('water')]) water.value = q.get('water');
   function show(html, keepForm) { done.innerHTML = html; done.hidden = false; if (!keepForm) ask.hidden = true; }
   var d = q.get('done');
@@ -86,7 +93,7 @@
     btn.disabled = true; btn.textContent = 'Sending…';
     fetch('/api/newsletter', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: email, jurisdiction: water.value, ref: q.get('ref') || '', company: form.company.value })
+      body: JSON.stringify({ email: email, jurisdiction: water.value, ref: q.get('ref') || (fromPost ? 'fb' : ''), company: form.company.value })
     }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         if (x.ok && x.j.ok) show('<b>Check your email.</b> We sent a link to ' + email.replace(/[<>&]/g, '') + '. Tap it to confirm and your ' + names[water.value] + ' alerts start Monday. If it is not there in a minute, look in spam.');

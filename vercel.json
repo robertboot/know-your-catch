@@ -41,6 +41,14 @@
       "destination": "/newsletter.html"
     },
     {
+      "source": "/alerts/:water",
+      "destination": "/newsletter.html"
+    },
+    {
+      "source": "/alerts",
+      "destination": "/newsletter.html"
+    },
+    {
       "source": "/testers",
       "destination": "/testers.html"
     },
