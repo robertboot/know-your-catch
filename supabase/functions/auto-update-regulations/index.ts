@@ -28,6 +28,7 @@
    REQUIRED SECRETS:
      ANTHROPIC_API_KEY
      CRON_SECRET
+   OPTIONAL: ROBBIE_SECRET (32+ characters) - a second key, named pairs only
 
    Body (optional): { batch?: number }   // default 5, max 8 */
 
@@ -226,7 +227,20 @@ Deno.serve(async (req: Request) => {
   if (!ANTHROPIC_API_KEY)             return jsonResponse({ error: 'missing ANTHROPIC_API_KEY' }, 500);
   if (!CRON_SECRET)                   return jsonResponse({ error: 'missing CRON_SECRET' }, 500);
 
-  if (req.headers.get('x-cron-secret') !== CRON_SECRET) {
+  /* Two callers, two keys.
+     The database's scheduler holds CRON_SECRET and may ask for anything.
+     Robbie - the checker on Rob's Mac, see docs/robbie.md - holds
+     ROBBIE_SECRET, a key of its own, so it can be replaced or withdrawn
+     without touching a single scheduled job. It used to carry a copy of
+     CRON_SECRET; the copy was cut short when it was saved and every call
+     answered 403 for three weeks. Robbie's key only works for named
+     pairs (checked below): it re-checks what an agency page changed and
+     can never start a sweep of the grid. */
+  const given = req.headers.get('x-cron-secret') || '';
+  const ROBBIE_SECRET = Deno.env.get('ROBBIE_SECRET') || '';
+  const isScheduler = given === CRON_SECRET;
+  const isRobbie = !isScheduler && ROBBIE_SECRET.length >= 32 && given === ROBBIE_SECRET;
+  if (!isScheduler && !isRobbie) {
     return jsonResponse({ error: 'forbidden' }, 403);
   }
 
@@ -245,6 +259,9 @@ Deno.serve(async (req: Request) => {
         .slice(0, MAX_BATCH);
     }
   } catch { /* empty body is fine */ }
+  if (isRobbie && !targets?.length) {
+    return jsonResponse({ error: 'forbidden', detail: 'this key may only re-check named pairs' }, 403);
+  }
 
   const db = createClient(SUPABASE_URL, SERVICE_ROLE);
 

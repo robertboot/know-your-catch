@@ -63,6 +63,13 @@ function chooses to publish, and cannot write anything at all.
 
 ## Daily
 
+> **Robbie runs this section.** Since November 2026 the Daily checks are
+> run for free at 6:49 Central by Robbie, the checker on Rob's Mac, who
+> also checks the Facebook ads and files what he finds as GitHub issues
+> labelled `robbie`. See `docs/robbie.md`. A paid session runs this
+> section only as a backstop, or when Robbie's own report says he could
+> not run.
+
 ### 1. The Fish ID model the phones download
 ```bash
 curl -sI https://hfptpsmdfemduhkueyoz.supabase.co/storage/v1/object/public/models-published/current.tflite | grep -i content-length

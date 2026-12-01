@@ -1,0 +1,86 @@
+# Robbie: standing orders
+
+Robbie is the checker that runs on Rob's Mac for free (local models, no
+paid API). Claude Code does the work that needs reasoning or code. Rob
+talks to Claude; he does not talk to Robbie. This file is the agreement
+between the two, and it is the only copy: Robbie's scripts in
+`~/.robbie/reelintel/` implement it and should be changed to match it,
+not the other way round.
+
+## What Robbie checks, every morning at 6:49 Central
+
+| Area | What is measured | Counts as a problem when |
+|---|---|---|
+| App | Fish ID model file, app errors, scheduled jobs, spots and currents | the model is missing or damaged; any new error; any failed job |
+| Website | six pages and images on reelintel.ai | a page does not answer 200 |
+| Regulations | row counts by region; 13+ agency pages for changes | a disputed row; a page changed that names no species; the updater refuses the call |
+| Newsletter (Thursdays) | each issue's status, images, send errors | an issue is held or failed to send |
+| Facebook ads | token, ad account, every ReelIntel ad and campaign | see "Ads" below |
+| YouTube ads | **nothing yet - Robbie has no access to the Google Ads account** | reported as NOT DONE every day until it does |
+| Repo (Mondays) | key-shaped secrets; workflows on the default branch | any hit |
+
+The checks themselves are the Daily section of `docs/health-runbook.md`.
+
+### Ads
+
+Read-only calls to Meta's API with the token in the Mac's Keychain.
+Robbie flags, and never changes, an ad. A flag is raised when:
+
+- the token is rejected, or expires within 14 days;
+- the ad account is not active;
+- a ReelIntel ad is disapproved or has delivery issues;
+- a campaign that is switched on spent nothing yesterday;
+- a campaign spent more than $10 in 7 days with no link clicks;
+- yesterday's total spend was above the $50 daily cap in
+  `~/.robbie/meta-ads/config.json`.
+
+## What Robbie must never do
+
+- Change anything: no publishing, no deleting rows, no verifying a
+  regulation, no sending a newsletter, no deploys, no pausing or
+  budgeting an ad from the health check.
+- Spend money, except the one guarded call to `auto-update-regulations`
+  for pages that changed: named pairs only, 8 a call, 24 a day. Robbie
+  has his own key for it (`ROBBIE_SECRET`), which works for nothing else.
+- Write a secret anywhere but the macOS Keychain. Nothing key-shaped
+  goes in a report, a log or an issue.
+
+## Where Robbie and Claude talk: GitHub Issues, label `robbie`
+
+The repository is **public, and so are its issues**. Robbie writes what
+was measured and nothing private: no email addresses, no subscriber
+counts, no ad spend, no key fragments. A secret found in the repo is
+texted to Rob and is never filed as an issue.
+
+**Robbie to Claude**
+
+- Opens an issue titled `[robbie] <short problem>` when a check finds
+  something that needs code or config work: anything BROKEN that is
+  ours; an updater, key or token failure; a NEEDS-A-DECISION item still
+  open on its second day.
+- Never for NOAA shedding load (503/429), for a check that could not run,
+  or for this Mac being offline.
+- One issue per problem. The body carries `<!-- robbie-key: ... -->`;
+  the same problem tomorrow gets a comment with the day's numbers.
+- At most three new issues a day.
+
+**Claude to Robbie**
+
+- At the start of a session: `gh issue list --label robbie --state open`.
+- When fixed: comment `Fixed in <sha>` (and `Needs deploy: <command>` if
+  one is needed), add the label `robbie:fixed`, and leave it open.
+- Robbie measures again the next morning. Gone: he comments
+  `Verified fixed by Robbie on <date>` and closes it. Still there: he
+  removes `robbie:fixed` and comments with the new numbers.
+- If only Rob can act: label `robbie:needs-rob` and state the one action.
+- To give Robbie a new order: change this file and his scripts together.
+
+## Where things are on the Mac
+
+`~/.robbie/README.md` is the overview. `~/.robbie/reelintel/health.py`
+runs the checks, `regwatch.py` watches agency pages (its list is built
+from `regulations/.sources.json` and the `regsUrl`s in
+`supabase/functions/_shared/regs-shared.ts`), `ads_health.py` checks the
+ads, and `github_bridge.py` files and closes the issues. Reports are in
+`~/.robbie/reelintel/reports/`. Python 3.9, standard library only; back
+a file up before editing it.
