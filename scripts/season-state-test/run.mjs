@@ -10,6 +10,8 @@
  * These are the sentences the regulation updater really writes, copied
  * from the live table, each with the answer an angler must see.
  */
+// The coast's clock, so a date here means the same day it means on the water.
+process.env.TZ = 'America/Chicago';
 import { build } from 'esbuild';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
@@ -26,7 +28,8 @@ await build({
 });
 const { seasonState } = await import(pathToFileURL(outfile).href);
 
-const D = (s) => new Date(s + 'T15:00:00Z');
+// A bare date is mid-morning Central; a full timestamp is used as given.
+const D = (s) => new Date(s.includes('T') ? s : s + 'T15:00:00Z');
 const CASES = [
   // [label, season text, date, expected status]
   ['AL amberjack, the report', 'Closed — 2026 season was September 1, 2026 - October 14, 2026 (Alabama state waters open concurrently with federal Gulf waters); season now closed and will not reopen until September 1, 2027', '2026-11-24', 'closed'],
@@ -36,6 +39,17 @@ const CASES = [
   ['LA/MS amberjack, bare window', 'September 1 - October 14, 2026', '2026-11-24', 'closed'],
   ['same window, while it ran', 'September 1 - October 14, 2026', '2026-09-20', 'open'],
   ['AL amberjack while it ran', 'Closed — 2026 season was September 1, 2026 - October 14, 2026; season now closed', '2026-09-20', 'closed'], // the row says closed; believe it
+  // A date is a day. Every boundary used to move at noon UTC (6 a.m.
+  // Central): the last day of a closure read open from 6 a.m., and an
+  // opening day read upcoming until then. Times below are UTC.
+  ['flounder, last evening of the closure (4:45 pm CT)', 'Closed Nov 1 - Nov 30; open the rest of the year', '2026-11-30T22:45:00Z', 'closed'],
+  ['flounder, last minute of the closure (11:59 pm CT)', 'Closed Nov 1 - Nov 30; open the rest of the year', '2026-12-01T05:59:00Z', 'closed'],
+  ['flounder, first minute after (12:01 am CT)', 'Closed Nov 1 - Nov 30; open the rest of the year', '2026-12-01T06:01:00Z', 'open'],
+  ['FL snapper, 12:01 am on opening day', 'Open Dec 1, 2026 – Jan 4, 2027, daily.', '2026-12-01T06:01:00Z', 'open'],
+  ['FL snapper, 11:59 pm the night before', 'Open Dec 1, 2026 – Jan 4, 2027, daily.', '2026-12-01T05:59:00Z', 'closed'],
+  ['FL snapper, last evening of the season', 'Open Dec 1, 2026 – Jan 4, 2027, daily.', '2027-01-05T03:00:00Z', 'open'],
+  ['FL snapper, the morning after', 'Open Dec 1, 2026 – Jan 4, 2027, daily.', '2027-01-05T12:00:00Z', 'closed'],
+  ['snook, first morning of the closure (3 am CT)', 'Open now. Closed Dec 1, 2026 – Feb 28, 2027 and May 1, 2027 – Aug 31, 2027.', '2026-12-01T09:23:00Z', 'closed'],
   // What already worked and must keep working.
   ['a real closure window, outside it', 'Open — closed Jan 1, 2027 – Feb 28, 2027 and Jun 1, 2027 – Jul 31, 2027.', '2026-11-24', 'open'],
   ['a real closure window, inside it', 'Open — closed Jan 1, 2027 – Feb 28, 2027 and Jun 1, 2027 – Jul 31, 2027.', '2027-01-15', 'closed'],

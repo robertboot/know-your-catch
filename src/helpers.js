@@ -123,6 +123,26 @@ function mkDate(monthStr, day, year) {
   return new Date(Date.UTC(year, m, day, 12, 0, 0));
 }
 
+/* The calendar day it is where the angler is, as the same kind of value
+   mkDate makes for a date in a rule.
+
+   A season date is a day, not an instant. mkDate pins each one to noon
+   UTC, and `today` used to be compared to that as a clock time - so
+   every boundary moved at noon UTC, which is 6 a.m. Central. On the last
+   day of a closure the fish read OPEN from 6 a.m. (ten flounder pages
+   said so on Nov 30, the closure's last day), and a season opening on
+   Dec 1 read "upcoming" until 6 a.m. The app made the same mistake on
+   the phone, at the same hour.
+
+   Pinning today to noon UTC of ITS OWN calendar day - read off the
+   device's clock, which is the angler's - makes every comparison in
+   this file a comparison of days. Scripts that run on a server set TZ
+   to the fishing coast's zone first, so their "today" is the coast's. */
+function dayOf(d) {
+  const t = d instanceof Date ? d : new Date(d);
+  return new Date(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate(), 12, 0, 0));
+}
+
 // Pull every "Mon D[, YYYY] – Mon D[, YYYY]" range out of a string
 // with its character offset. Separators cover what both humans and
 // the AI-draft pipeline write: en/em dash, hyphen, and the words
@@ -260,7 +280,8 @@ export const PROHIBITED_RE = /\bprohibit(?:ed|ion)?\b|\bno\s+(?:retention|harves
 const inRange = (d, r) => d >= r.a && d <= r.b;
 
 // status: 'open' | 'closed' | 'upcoming' | 'unknown'
-export function seasonState(open, today = new Date()) {
+export function seasonState(open, now = new Date()) {
+  const today = dayOf(now);   // days, not instants - see dayOf
   const fallback = (status) => ({ status, reason: cleanSeason(open) || 'See official source' });
   if (!open) return { status: 'unknown', reason: 'No season on file' };
   const raw = seasonCore(String(open).trim());
@@ -452,7 +473,8 @@ const DAY_MS = 86400000;
 // is open with no dated close ahead (year-round / no scheduled
 // closure). Considers the end of an active open window AND the start of
 // the next scheduled closure, whichever comes first.
-function nextCloseDate(full, today) {
+function nextCloseDate(full, now) {
+  const today = dayOf(now);
   const raw = seasonCore(String(full).trim());
   const year = today.getUTCFullYear();
   const ranges = parseRanges(raw, year);
@@ -477,7 +499,8 @@ function nextCloseDate(full, today) {
      { kind: 'closing', date, days }  — open now, closes within CLOSES_SOON_DAYS
      null                             — no imminent change
    `date` is ISO; `days` is whole days from `today` (>= 0). */
-export function seasonTransition(open, today = new Date(), opts = {}) {
+export function seasonTransition(open, now = new Date(), opts = {}) {
+  const today = dayOf(now);
   const opensSoon = opts.opensSoonDays ?? OPENS_SOON_DAYS;
   const closesSoon = opts.closesSoonDays ?? CLOSES_SOON_DAYS;
   const st = seasonState(open, today);

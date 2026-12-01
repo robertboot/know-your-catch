@@ -21,6 +21,10 @@
  *   node scripts/reg-snapshot.mjs            write the file
  *   node scripts/reg-snapshot.mjs --check    exit 1 if it would change
  */
+// "Today" is the day on the Gulf coast, not the day in UTC where this
+// usually runs. Set before any date is made. See dayOf in src/helpers.js.
+process.env.TZ = process.env.REG_TZ || 'America/Chicago';
+
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadAppLogic, ROOT } from './lib/app-logic.mjs';

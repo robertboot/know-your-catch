@@ -15,7 +15,14 @@ name: Regulation pages snapshot
 on:
   workflow_dispatch:
   schedule:
-    - cron: '23 9 * * *'   # 09:23 UTC, about 3:23 am Central
+    # Three times a day, because a season changes at midnight on the coast
+    # and GitHub does not keep to the minute: the run asked for at 09:23
+    # UTC on Nov 30 started at 22:45. The first is just after midnight
+    # Central; the others are there in case it is late. A run that finds
+    # nothing changed commits nothing.
+    - cron: '23 6 * * *'    # 12:23 am Central
+    - cron: '23 10 * * *'   #  4:23 am Central
+    - cron: '23 16 * * *'   # 10:23 am Central
 
 permissions:
   contents: write
