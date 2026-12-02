@@ -133,6 +133,12 @@ def main(out_dir):
     # ramp shows and cuts the file to a fraction.
     alpha = canvas.getchannel("A")
     pal = canvas.convert("RGB").quantize(255, method=Image.Quantize.MEDIANCUT)
+    # The palette must have a 256th entry for index 255 to exist. Without
+    # it PIL wrote 255 colours and a transparency table that left index 255
+    # out, so every empty pixel - cloud, land - came out opaque black, and
+    # the Gulf picture laid a black sheet over the 8-day one beneath it
+    # (found 2026-12-02).
+    pal.putpalette((pal.getpalette()[: 255 * 3] + [0, 0, 0] * 256)[: 256 * 3])
     pal.paste(255, mask=alpha.point(lambda a: 255 if a == 0 else 0))
     pal.save(out / f"{NAME}.png", optimize=True, transparency=255)
 
