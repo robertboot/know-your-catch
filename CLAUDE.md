@@ -56,3 +56,20 @@ Rob approves. Claude Code assigns, tracks and does the technical work.
 - At session start, also check:
   `gh issue list --repo robertboot/reelintel-ops --state open`
 
+## Posts in the content calendar (admin -> Marketing -> Content Calendar)
+Posts live in the `marketing_posts` table. Rob approves; nobody else can.
+- **A post that names more than one state never links to one state's
+  page.** Link to the all-waters page for the fish,
+  `reelintel.ai/regulations/fish/<fish>/`, or to
+  `reelintel.ai/regulations/`. The calendar refuses to approve it
+  otherwise. Sign-up link is `reelintel.ai/alerts`, with no state on it.
+- Every number comes from a verified regulation row, checked against
+  the agency page the same day if the row is more than a month old.
+  Qualifiers go in the post (a boat limit that applies two months a
+  year is not "50 per boat").
+- **Never change a post Rob may have open.** Tell him first, change it,
+  and have him refresh. The form now saves only the fields he touched
+  and refuses to overwrite a newer change, but do not rely on that.
+- Changing an approved post's words, link or graphic puts it back to
+  "needs approval". Say so when you do it.
+

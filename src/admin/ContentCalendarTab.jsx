@@ -29,6 +29,27 @@ const iso = (d) => d.toISOString().slice(0, 10);
 const dayLabel = (s) => new Date(s + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
 const blank = (date) => ({ post_date: date || iso(new Date()), channel: 'facebook_instagram', kind: 'other', title: '', body: '', link: '', image_url: '', image_note: '', notes: '' });
 
+// The fields the edit form can change.
+const EDITABLE = ['post_date', 'channel', 'kind', 'title', 'body', 'link', 'image_url', 'image_note', 'notes'];
+const norm = (v) => (v == null ? '' : String(v).trim() === '' ? '' : v);
+
+/* A post for the whole Gulf must not send readers to one state's page.
+   Twice on 2026-12-01 a post naming four states linked to Alabama's
+   page; Rob caught both. A link to /regulations/<one water>/... in a
+   post that names two or more states is flagged here and cannot be
+   approved until the link is the all-waters page (/regulations/fish/...)
+   or the regulations home. */
+const STATES = ['Alabama', 'Mississippi', 'Louisiana', 'Texas', 'Florida'];
+const ONE_WATER = /reelintel\.ai\/regulations\/(alabama|mississippi|louisiana|texas|florida-gulf|florida-atlantic|federal-gulf|federal-south-atlantic)\//i;
+export function oneStateLinkProblem(post) {
+  const text = `${post.body || ''}\n${post.link || ''}`;
+  const m = text.match(ONE_WATER);
+  if (!m) return null;
+  const named = STATES.filter((st) => new RegExp(`\\b${st}\\b`).test(post.body || ''));
+  if (named.length < 2) return null;
+  return `This post names ${named.length} states (${named.join(', ')}) but links to one water's page (${m[1]}). Link to the all-waters page for the fish, like reelintel.ai/regulations/fish/sheepshead/, or to reelintel.ai/regulations/.`;
+}
+
 const field = {
   width: '100%', boxSizing: 'border-box', background: T.oceanDeep, color: T.ink,
   border: `1px solid ${T.cardEdge}`, borderRadius: 8, padding: '10px 12px', fontSize: 16, fontFamily: 'inherit',
@@ -100,21 +121,45 @@ export default function ContentCalendarTab() {
   const shiftMonth = (n) => setMonth((m) => new Date(m.getFullYear(), m.getMonth() + n, 1));
   const waiting = rows.filter((r) => r.status === 'draft').length;
 
+  /* Save ONLY what was changed in this form, and never over a newer change.
+     On 2026-12-01 Rob opened a post to attach a graphic; while the form
+     was open the wording and link were corrected; pressing Save wrote the
+     whole old form back and undid the correction. A form is a copy of
+     the post as it was when opened. So: only the fields Rob actually
+     touched are sent, and if one of THOSE fields was changed by someone
+     else in the meantime, nothing is saved and he is told which. */
   const save = async () => {
     if (!edit.body.trim()) { setErr('The post needs some words.'); return; }
     setBusy(true); setErr('');
     const c = client();
-    const fields = {
-      post_date: edit.post_date, channel: edit.channel, kind: edit.kind, title: edit.title.trim(),
+    const now = {
+      post_date: edit.post_date, channel: edit.channel, kind: edit.kind, title: (edit.title || '').trim(),
       body: edit.body, link: edit.link?.trim() || null, image_url: edit.image_url || null,
-      image_note: edit.image_note?.trim() || null,
-      notes: edit.notes?.trim() || null,
+      image_note: edit.image_note?.trim() || null, notes: edit.notes?.trim() || null,
     };
-    const q = edit.id ? c.from('marketing_posts').update(fields).eq('id', edit.id) : c.from('marketing_posts').insert(fields);
-    const { error } = await q;
+    if (!edit.id) {
+      const { error } = await c.from('marketing_posts').insert(now);
+      setBusy(false);
+      if (error) { setErr(error.message); return; }
+      setEdit(null); load(); return;
+    }
+    const was = edit._orig || {};
+    const changed = EDITABLE.filter((k) => norm(now[k]) !== norm(was[k]));
+    if (!changed.length) { setBusy(false); setOpenId(edit.id); setEdit(null); return; }
+    const { data: live, error: readErr } = await c.from('marketing_posts').select('*').eq('id', edit.id).maybeSingle();
+    if (readErr || !live) { setBusy(false); setErr(readErr?.message || 'This post no longer exists.'); return; }
+    const clash = changed.filter((k) => norm(live[k]) !== norm(was[k]));
+    if (clash.length) {
+      const names = { body: 'the words', link: 'the link', image_url: 'the graphic', post_date: 'the date', title: 'the short name', channel: 'where it goes', kind: 'the kind', image_note: 'the graphic note', notes: 'the notes' };
+      setBusy(false);
+      setErr(`Not saved. While you had this open, someone else changed ${clash.map((k) => names[k] || k).join(' and ')}. Tap Cancel, open the post again to see the latest, then make your change.`);
+      return;
+    }
+    const patch = Object.fromEntries(changed.map((k) => [k, now[k]]));
+    const { error } = await c.from('marketing_posts').update(patch).eq('id', edit.id);
     setBusy(false);
     if (error) { setErr(error.message); return; }
-    if (edit.id) setOpenId(edit.id);
+    setOpenId(edit.id);
     setEdit(null); load();
   };
 
@@ -278,8 +323,11 @@ export default function ContentCalendarTab() {
             {r.notes && <div style={{ fontSize: 14, marginTop: 4, color: T.inkMute }}>Notes: {r.notes}</div>}
             {r.status === 'approved' && <div style={{ fontSize: 13, marginTop: 6, color: T.inkMute }}>Approved by {r.approved_by || '—'}</div>}
             {r.posted_url && <div style={{ fontSize: 14, marginTop: 4 }}><a href={r.posted_url} target="_blank" rel="noreferrer" style={{ color: T.brass }}>See the post</a></div>}
+            {oneStateLinkProblem(r) && r.status !== 'posted' && (
+              <div style={{ marginTop: 10, padding: 10, borderRadius: 8, border: `1px solid ${T.closed}`, color: T.closed, fontSize: 14 }}>{oneStateLinkProblem(r)}</div>
+            )}
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 12 }}>
-              {r.status === 'draft' && canApprove && <GhostButton disabled={busy} onClick={() => setStatus(r, 'approved')}>Approve</GhostButton>}
+              {r.status === 'draft' && canApprove && <GhostButton disabled={busy || !!oneStateLinkProblem(r)} onClick={() => setStatus(r, 'approved')}>Approve</GhostButton>}
               {r.status === 'approved' && canApprove && <GhostButton disabled={busy} onClick={() => setStatus(r, 'draft')} style={{ borderColor: T.cardEdge, color: T.inkMute }}>Take back approval</GhostButton>}
               {r.status === 'approved' && (
                 <GhostButton disabled={busy} onClick={() => {
@@ -287,7 +335,7 @@ export default function ContentCalendarTab() {
                   if (url !== null) setStatus(r, 'posted', { posted_url: url.trim() || null });
                 }}>Mark as posted</GhostButton>
               )}
-              {r.status !== 'posted' && <GhostButton disabled={busy} onClick={() => { setErr(''); setEdit({ ...r, link: r.link || '', image_url: r.image_url || '', image_note: r.image_note || '', notes: r.notes || '' }); }} style={{ borderColor: T.cardEdge, color: T.ink }}>Edit</GhostButton>}
+              {r.status !== 'posted' && <GhostButton disabled={busy} onClick={() => { setErr(''); setEdit({ ...r, link: r.link || '', image_url: r.image_url || '', image_note: r.image_note || '', notes: r.notes || '', _orig: { ...r } }); }} style={{ borderColor: T.cardEdge, color: T.ink }}>Edit</GhostButton>}
               {r.status === 'draft' && <GhostButton disabled={busy} onClick={() => setStatus(r, 'skipped')} style={{ borderColor: T.cardEdge, color: T.inkMute }}>Skip</GhostButton>}
               {r.status !== 'posted' && <GhostButton disabled={busy} onClick={() => remove(r)} style={{ borderColor: T.cardEdge, color: T.inkMute }}>Delete</GhostButton>}
             </div>
