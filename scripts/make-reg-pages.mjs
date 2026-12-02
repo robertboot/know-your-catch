@@ -83,6 +83,7 @@ ul.list a{display:flex;justify-content:space-between;gap:10px;background:var(--c
 ul.list span.s{font-size:12px;font-weight:800}ul.list .open{color:var(--open)}ul.list .closed{color:var(--closed)}ul.list .unknown{color:var(--gold)}
 .promo{background:linear-gradient(155deg,#0E3558,#07223b);border:1px solid var(--edge);border-radius:16px;padding:20px;margin-top:26px}
 .promo h2{margin-top:0}footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--edge)}
+.hero{display:block;width:100%;height:auto;border-radius:14px;border:1px solid var(--edge);margin:0 0 18px}
 @media (max-width:520px){h1{font-size:25px}header img{height:32px}.cta{padding:10px 14px;font-size:14px}}
 `;
 
@@ -106,7 +107,7 @@ if(k==='badge'){el.className='badge '+x.c;el.textContent=x.l}
 else if(k==='chip'){el.className='s '+x.c;el.textContent=x.k}
 else if(k==='say'&&x.s){el.textContent=el.getAttribute('data-name')+' '+x.s+' in '+el.getAttribute('data-place')+'.'}})}).catch(function(){})})();`;
 
-function shell({ title, description, url, body, jsonld, rq }) {
+function shell({ title, description, url, body, jsonld, rq, hero }) {
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -117,13 +118,14 @@ function shell({ title, description, url, body, jsonld, rq }) {
 <link rel="icon" type="image/png" href="/brand/reelintel-icon.png">
 <meta property="og:type" content="article"><meta property="og:site_name" content="ReelIntel">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}">
-<meta property="og:url" content="${esc(url)}"><meta property="og:image" content="${SITE}/og-image.jpg">
+<meta property="og:url" content="${esc(url)}"><meta property="og:image" content="${SITE}${hero ? hero.src : '/og-image.jpg'}">
 <meta name="twitter:card" content="summary_large_image">
 <style>${CSS}</style>
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
 </head><body${rq ? ` data-rq="${esc(rq)}"` : ''}><div class="wrap">
 <header><a href="/"><img src="/brand/icon-horz.png" alt="ReelIntel" onerror="this.replaceWith(document.createTextNode('ReelIntel'))"></a>
 <a class="cta" href="/app?signup&amp;ref=seo">Get the app free</a></header>
+${hero ? `<img class="hero" src="${hero.src}" width="${hero.w}" height="${hero.h}" alt="${esc(hero.alt)}">` : ''}
 ${body}
 <div class="promo"><h2>These rules on your phone, offshore, with no signal</h2>
 <p class="lede" style="margin-bottom:14px">ReelIntel identifies your catch from a photo and shows the season, size and bag limit for the waters you are in. It works offline, and it is free.</p>
@@ -222,6 +224,8 @@ write('regulations/index.html', shell({
   title: 'Gulf and Florida saltwater fishing regulations: what is open now | ReelIntel',
   description: 'Seasons, size limits and bag limits for saltwater fish in Alabama, Florida, Mississippi, Louisiana, Texas and federal waters, with what is open today.',
   url: `${SITE}/regulations/`,
+  // Rob's banner (2026-12-02): the page the Facebook posts link to.
+  hero: { src: '/brand/regulations-hero.jpg', w: 1600, h: 687, alt: 'ReelIntel, built for offshore: the app on a phone, held up on a boat at sea.' },
   body: `<h1>Saltwater fishing regulations</h1>
 <p class="lede">Seasons, size limits and bag limits for the Gulf and Florida, checked against each agency, with what is open and closed today. Choose your waters.</p>
 <ul class="list">${waterItems}</ul>`,
