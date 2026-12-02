@@ -225,7 +225,7 @@ write('regulations/index.html', shell({
   description: 'Seasons, size limits and bag limits for saltwater fish in Alabama, Florida, Mississippi, Louisiana, Texas and federal waters, with what is open today.',
   url: `${SITE}/regulations/`,
   // Rob's banner (2026-12-02): the page the Facebook posts link to.
-  hero: { src: '/brand/regulations-hero.jpg', w: 1600, h: 687, alt: 'ReelIntel, built for offshore: the app on a phone, held up on a boat at sea.' },
+  hero: { src: '/brand/regulations-hero.jpg?v=2', w: 1440, h: 640, alt: 'ReelIntel, built for offshore: the app on a phone, held up on a boat at sea.' },
   body: `<h1>Saltwater fishing regulations</h1>
 <p class="lede">Seasons, size limits and bag limits for the Gulf and Florida, checked against each agency, with what is open and closed today. Choose your waters.</p>
 <ul class="list">${waterItems}</ul>`,
