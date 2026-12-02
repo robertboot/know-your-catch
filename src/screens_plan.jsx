@@ -78,6 +78,11 @@ function PagerButton({ onClick, label, children }) {
   );
 }
 
+const sideHeading = {
+  fontSize: 13, fontWeight: 800, letterSpacing: 1.4, color: T.ink,
+  textTransform: 'uppercase', marginBottom: 12,
+};
+
 export function PlanTripScreen({ state, tier = 'phone' }) {
   const [spots, setSpots] = useState(null);
   const [spotsAge, setSpotsAge] = useState(null);
@@ -86,6 +91,9 @@ export function PlanTripScreen({ state, tier = 'phone' }) {
   const [fromId, setFromId] = useState(null); // which saved spot to plan from
   const [range, setRange] = useState(MAX_RUN_NM);
   const [openPanel, setOpenPanel] = useState(true);
+  // Where the map's layer switches go on a wide screen: the sidebar, above
+  // the hot spots, instead of a panel opened over the water (Rob, 2026-12-02).
+  const [layersHost, setLayersHost] = useState(null);
 
   /* Plan from any saved spot, not only the starred one. An angler who
      keeps a boat in two places had to change the star in Settings to ask
@@ -192,6 +200,7 @@ export function PlanTripScreen({ state, tier = 'phone' }) {
         : { marginTop: 2, marginLeft: -gutter, marginRight: -gutter }}>
         <OceanMapsScreen isTablet={tier !== 'phone'} initialLayer={null} state={state}
                          embedded focusBreak={focus} spotNumbers={numbers}
+                         layersHost={wide ? layersHost : null}
                          highlightBreak={shown[pick] ? breakKey(shown[pick]) : null}
                          onPickSpot={(k) => {
                            const i = shown.findIndex(x => breakKey(x) === k);
@@ -202,6 +211,14 @@ export function PlanTripScreen({ state, tier = 'phone' }) {
       {/* The side panel: everything that describes the water the map is
           showing. */}
       <div style={wide ? { flex: '0 0 360px', maxWidth: 360 } : null}>
+
+      {wide && (
+        <Card style={{ padding: 16, borderRadius: 16, marginBottom: 14 }}>
+          <div style={sideHeading}>Layers</div>
+          <div ref={setLayersHost} />
+        </Card>
+      )}
+      {wide && <div style={{ ...sideHeading, margin: '4px 2px 6px' }}>Hot Spots</div>}
 
       {spots == null && (
         <Card style={{ marginTop: 8 }}>

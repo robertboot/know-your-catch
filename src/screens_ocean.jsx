@@ -12,6 +12,7 @@
    tiles, which this ERDDAP rejects). All data is public domain.
    ============================================================ */
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { T } from './theme.js';
@@ -166,7 +167,8 @@ export const SPOT_LABELS = {
    to reach it is a tap to do nothing with. */
 export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = false,
                                  focusBreak = null, spotNumbers = null,
-                                 highlightBreak = null, onPickSpot = null }) {
+                                 highlightBreak = null, onPickSpot = null,
+                                 layersHost = null }) {
   const mapElRef = useRef(null);
   const mapRef = useRef(null);
   const overlayRef = useRef(null);
@@ -1162,6 +1164,64 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
     </button>
   );
 
+  /* The layer switches, drawn in the map's own panel or in the host the
+     page gives them (layersHost). */
+  // In full screen the sidebar is hidden, so the layers go back on the map.
+  const hostNow = full ? null : layersHost;
+  const layersBody = (
+    <>
+        <div style={panelLabel}>Satellite layers</div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {Object.values(LAYERS).map(l => viewChip(active === l.key, l.label, () => {
+            setActive(prev => (prev === l.key ? null : l.key));
+          }))}
+        </div>
+
+        <div style={{ ...panelLabel, marginTop: 14 }}>Show on the water</div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {overlayChip(showSpots, 'Suggested spots', () => toggleOverlay(setShowSpots))}
+          {overlayChip(showCatches, 'My catches', () => toggleOverlay(setShowCatches))}
+          {overlayChip(showCurrent, 'Current', () => toggleOverlay(setShowCurrent))}
+          {overlayChip(showSpecies, 'Species', () => toggleOverlay(setShowSpecies))}
+          {active === 'sst' && !dateISO && overlayChip(showBreaks, 'Temp breaks', () => toggleOverlay(setShowBreaks))}
+        </div>
+        {showSpecies && (
+          <div style={{ display: 'flex', gap: 7, marginTop: 10, flexWrap: 'wrap' }}>
+            {ZONE_SPECIES.map((id) => {
+              const on = speciesOn.has(id);
+              const col = SPECIES_ZONE_COLORS[id] || T.brass;
+              const name = SPECIES.find(sp => sp.id === id)?.commonName
+                || id.replace(/_/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase());
+              return (
+                <button key={id} type="button" onClick={() => setSpeciesOn((prev) => {
+                  const next = new Set(prev);
+                  if (next.has(id)) next.delete(id); else next.add(id);
+                  return next;
+                })} style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 6,
+                  padding: '6px 11px', borderRadius: 999, cursor: 'pointer',
+                  fontSize: 12, fontWeight: 800, whiteSpace: 'nowrap',
+                  background: on ? T.parchmentDeep : 'transparent',
+                  border: `1.5px solid ${on ? col : T.cardEdge}`,
+                  color: on ? T.ink : T.inkMute, fontFamily: 'inherit',
+                }}>
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: col,
+                                 opacity: on ? 1 : 0.45 }} />
+                  {name}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {active && (
+          <div style={{ fontSize: 11.5, color: T.inkMute, marginTop: 10, lineHeight: 1.45 }}>
+            Nothing can be drawn over a satellite image and still be read — turn the
+            view off to put these back on the water.
+          </div>
+        )}
+    </>
+  );
+
   return (
     <div style={{
       padding: embedded ? 0 : (isTablet ? '22px 22px' : '16px 16px'),
@@ -1353,15 +1413,20 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
                 sat under the status bar in full screen and, with the
                 layers panel open, made two competing menus on one map.
                 One button, one panel, both kinds of layer in it. */}
-            <button type="button" aria-label="Layers"
+            {!hostNow && <button type="button" aria-label="Layers"
                     onClick={() => setPanel(p => (p === 'layers' ? null : 'layers'))}
                     style={{ ...floatBox, top: topEdge, right: 12, ...pillStyle(panel === 'layers'),
                              width: 46, height: 46, borderRadius: 14, fontSize: 19,
                              display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               ☰
-            </button>
+            </button>}
+            {hostNow && createPortal(<div>{layersBody}</div>, hostNow)}
 
-            {panel === 'layers' && (
+            {/* On a wide screen the planner gives the layers a place in its
+                sidebar (layersHost), so they no longer open over the water.
+                Rob asked for it 2026-12-02. Elsewhere they stay behind the
+                button, in a panel over the map. */}
+            {!hostNow && panel === 'layers' && (
               <div style={{
                 ...floatBox, top: below(topEdge, 54), right: 12, left: 12,
                 maxWidth: 340, marginLeft: 'auto',
@@ -1379,55 +1444,7 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
                             color: T.ink, fontSize: 15, fontFamily: 'inherit', lineHeight: 1,
                           }}>✕</button>
                 </div>
-                <div style={panelLabel}>Satellite layers</div>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  {Object.values(LAYERS).map(l => viewChip(active === l.key, l.label, () => {
-                    setActive(prev => (prev === l.key ? null : l.key));
-                  }))}
-                </div>
-
-                <div style={{ ...panelLabel, marginTop: 14 }}>Show on the water</div>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  {overlayChip(showSpots, 'Suggested spots', () => toggleOverlay(setShowSpots))}
-                  {overlayChip(showCatches, 'My catches', () => toggleOverlay(setShowCatches))}
-                  {overlayChip(showCurrent, 'Current', () => toggleOverlay(setShowCurrent))}
-                  {overlayChip(showSpecies, 'Species', () => toggleOverlay(setShowSpecies))}
-                  {active === 'sst' && !dateISO && overlayChip(showBreaks, 'Temp breaks', () => toggleOverlay(setShowBreaks))}
-                </div>
-                {showSpecies && (
-                  <div style={{ display: 'flex', gap: 7, marginTop: 10, flexWrap: 'wrap' }}>
-                    {ZONE_SPECIES.map((id) => {
-                      const on = speciesOn.has(id);
-                      const col = SPECIES_ZONE_COLORS[id] || T.brass;
-                      const name = SPECIES.find(sp => sp.id === id)?.commonName
-                        || id.replace(/_/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase());
-                      return (
-                        <button key={id} type="button" onClick={() => setSpeciesOn((prev) => {
-                          const next = new Set(prev);
-                          if (next.has(id)) next.delete(id); else next.add(id);
-                          return next;
-                        })} style={{
-                          display: 'inline-flex', alignItems: 'center', gap: 6,
-                          padding: '6px 11px', borderRadius: 999, cursor: 'pointer',
-                          fontSize: 12, fontWeight: 800, whiteSpace: 'nowrap',
-                          background: on ? T.parchmentDeep : 'transparent',
-                          border: `1.5px solid ${on ? col : T.cardEdge}`,
-                          color: on ? T.ink : T.inkMute, fontFamily: 'inherit',
-                        }}>
-                          <span style={{ width: 8, height: 8, borderRadius: '50%', background: col,
-                                         opacity: on ? 1 : 0.45 }} />
-                          {name}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-                {active && (
-                  <div style={{ fontSize: 11.5, color: T.inkMute, marginTop: 10, lineHeight: 1.45 }}>
-                    Nothing can be drawn over a satellite image and still be read — turn the
-                    view off to put these back on the water.
-                  </div>
-                )}
+                {layersBody}
               </div>
             )}
 
