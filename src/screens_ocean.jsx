@@ -347,7 +347,7 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
     /* Every picture is redrawn for the map's own spacing of latitude
        before it goes on (ocean-render.js, mercatorize), or it sits up to
        6 nm off in the middle of the Gulf. */
-    const fit = (src, bounds) => mercatorize(src, bounds[0][0], bounds[1][0]).catch(() => src);
+    const fit = (src, bounds) => mercatorize(src, bounds[0][0], bounds[1][0], { clearBlack: cfg.key === 'chl' }).catch(() => src);
     const addOverlay = (url, onError, bounds = REGION_BOUNDS) => {
       imageUrl(url).then(async ({ url: raw, cached, fresh }) => {
         if (!alive) return;

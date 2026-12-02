@@ -37,6 +37,8 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 // deno-lint-ignore no-explicit-any
+import { fixPaletteTransparency } from '../_shared/png-fix.js';
+// deno-lint-ignore no-explicit-any
 import { isotherms, gridFromCsv0 } from '../_shared/isotherms.js';
 
 const BUCKET = 'ocean-maps';
@@ -370,7 +372,8 @@ Deno.serve(async (req: Request) => {
     }
     const imgRes = await fetch(`${COMPOSITE}/chl-composite.png?t=${stamp}`);
     if (!imgRes.ok) throw new Error(`composite image: HTTP ${imgRes.status}`);
-    const bytes = new Uint8Array(await imgRes.arrayBuffer());
+    // Repairs see-through for stacks made before the palette fix (_shared/png-fix.js).
+    const bytes = fixPaletteTransparency(new Uint8Array(await imgRes.arrayBuffer()));
     if (bytes.byteLength < 100_000 || bytes[0] !== 0x89 || bytes[1] !== 0x50) throw new Error(`composite image is not a picture (${bytes.byteLength} bytes)`);
     for (const path of ['chlh0-latest.png', 'chld-latest.png']) {
       const { error } = await put(path, bytes);

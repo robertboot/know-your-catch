@@ -60,7 +60,7 @@ const loadImage = (src) => new Promise((resolve, reject) => {
 
 /** An evenly-spaced-latitude picture, redrawn for the web map. Resolves to
     a blob URL to hand to L.imageOverlay with the same bounds. */
-export async function mercatorize(src, south, north) {
+export async function mercatorize(src, south, north, { clearBlack = false } = {}) {
   const img = await loadImage(src);
   const W = img.naturalWidth, Hsrc = img.naturalHeight;
   if (!W || !Hsrc) throw new Error('empty image');
@@ -74,6 +74,19 @@ export async function mercatorize(src, south, north) {
     const lat = latOfY(yN - ((r + 0.5) / H) * (yN - yS));
     const srcRow = Math.min(Hsrc - 1, Math.max(0, Math.floor(((north - lat) / (north - south)) * Hsrc)));
     ctx.drawImage(img, 0, srcRow, W, 1, 0, r, W, 1);
+  }
+  /* The chlorophyll stacks published 2026-12-01 to 12-02 had their empty
+     pixels (cloud, land) solid black instead of see-through - a palette
+     bug, fixed in chl_composite.py - and copies of them are saved on
+     phones. No colour on the chlorophyll scale is pure black, so pure
+     black is made see-through here, whatever file it came from. */
+  if (clearBlack) {
+    const d = ctx.getImageData(0, 0, W, H);
+    const px = d.data;
+    for (let k = 0; k < px.length; k += 4) {
+      if (px[k] === 0 && px[k + 1] === 0 && px[k + 2] === 0) px[k + 3] = 0;
+    }
+    ctx.putImageData(d, 0, 0);
   }
   return toBlobUrl(canvas);
 }

@@ -24,6 +24,8 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 // deno-lint-ignore no-explicit-any
+import { fixPaletteTransparency } from '../_shared/png-fix.js';
+// deno-lint-ignore no-explicit-any
 import { readGrid } from '../_shared/netcdf3.js';
 
 const BUCKET = 'ocean-maps';
@@ -142,7 +144,8 @@ Deno.serve(async (req: Request) => {
     if (b.south !== WIDE.south || b.north !== WIDE.north || b.west !== WIDE.west || b.east !== WIDE.east) throw new Error('composite is for other bounds');
     const r = await fetch(`${BR}/chl-composite-wide.png?t=${stamp}`);
     if (!r.ok) throw new Error(`composite image ${r.status}`);
-    const png = new Uint8Array(await r.arrayBuffer());
+    // Repairs see-through for stacks made before the palette fix (_shared/png-fix.js).
+    const png = fixPaletteTransparency(new Uint8Array(await r.arrayBuffer()));
     if (png.byteLength < 100_000 || png[0] !== 0x89) throw new Error('composite is not a picture');
     const up = await put('chl-wide-latest.png', png, 'image/png');
     if (up.error) throw new Error(`upload: ${up.error.message}`);
