@@ -155,3 +155,48 @@ export function renderSst(grid, loF, hiF) {
   ctx.putImageData(img, 0, 0);
   return toBlobUrl(canvas);
 }
+
+/* ---- temperature-break lines for the water on screen ------------------- */
+
+let worker = null, nextId = 0;
+const waiting = new Map();
+function isoWorker() {
+  if (worker) return worker;
+  worker = new Worker(new URL('./iso-worker.js', import.meta.url), { type: 'module' });
+  worker.onmessage = (e) => { const w = waiting.get(e.data.id); if (w) { waiting.delete(e.data.id); w(e.data); } };
+  return worker;
+}
+
+/** Lines for the grid inside `view` (plus a margin), at a level of detail
+    that keeps the work to about 250,000 cells however far out you are.
+    Resolves to { lines, labels } in the same shape as the server file. */
+export function linesForView(grid, view) {
+  const { meta, bytes } = grid;
+  const { rows, cols, lat0, dlat, lon0, dlon, encoding } = meta;
+  const padLat = (view.north - view.south) * 0.15, padLon = (view.east - view.west) * 0.15;
+  const i0 = Math.max(0, Math.floor((view.south - padLat - lat0) / dlat));
+  const i1 = Math.min(rows - 1, Math.ceil((view.north + padLat - lat0) / dlat));
+  const j0 = Math.max(0, Math.floor((view.west - padLon - lon0) / dlon));
+  const j1 = Math.min(cols - 1, Math.ceil((view.east + padLon - lon0) / dlon));
+  if (i1 - i0 < 2 || j1 - j0 < 2) return Promise.resolve({ lines: [], labels: [] });
+  const stride = Math.max(1, Math.ceil(Math.sqrt(((i1 - i0 + 1) * (j1 - j0 + 1)) / 250000)));
+  const lats = [], lons = [];
+  for (let i = i0; i <= i1; i += stride) lats.push(lat0 + i * dlat);
+  for (let j = j0; j <= j1; j += stride) lons.push(lon0 + j * dlon);
+  const values = new Float64Array(lats.length * lons.length);
+  let k = 0;
+  for (let i = i0; i <= i1; i += stride) {
+    for (let j = j0; j <= j1; j += stride) {
+      const b = bytes[i * cols + j];
+      values[k++] = b ? fOf(encoding, b) : NaN;
+    }
+  }
+  const id = ++nextId;
+  return new Promise((resolve, reject) => {
+    waiting.set(id, (m) => (m.ok ? resolve(m) : reject(new Error(m.error))));
+    isoWorker().postMessage({
+      id, lats, lons, values,
+      tolerance: 0.008 * stride, minPoints: 10,
+    }, [values.buffer]);
+  });
+}

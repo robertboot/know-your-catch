@@ -24,7 +24,7 @@ import { describeAge, readMarineCache, writeMarineCache } from './marine-cache.j
 import { BASEMAP_URL, BASEMAP_ATTRIBUTION, BASEMAP_MAX_ZOOM, addBasinLabel } from './basemap.js';
 import { createCurrentFlowLayer } from './current-flow.js';
 import { SNAPSHOT_BOUNDS, WIDE_BOUNDS, snapshotUrl, isothermsUrl, sstGridUrls, chlWideUrl } from './ocean-snapshots.js';
-import { mercatorize, loadSstGrid, visibleRangeF, renderSst, SST_GRADIENT_CSS } from './ocean-render.js';
+import { mercatorize, loadSstGrid, visibleRangeF, renderSst, linesForView, SST_GRADIENT_CSS } from './ocean-render.js';
 import { TRIP_MODES } from './trip-modes.js';
 import { DAYS_CACHE, homeWater, spotAgeNote, groupByBreak, breakKey, upcomingDays, dayChipLabel } from './home-water.js';
 import { fishabilityHour, fishabilityGrade, fishabilityColor } from './forecast-extras.js';
@@ -207,6 +207,9 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
   // °F at the two ends of the scale when sea temperature is coloured here,
   // for the water on screen (ocean-render.js). Null when it is not.
   const [sstRangeF, setSstRangeF] = useState(null);
+  // The sea-temperature numbers for the whole area, once loaded: the lines
+  // are drawn from them for the water on screen.
+  const [sstGrid, setSstGrid] = useState(null);
   /* Embedded, the controls float on the map instead of stacking above it.
      Stacked, they pushed the map most of a screen down the page — the
      angler scrolled past four rows of switches to reach the thing the
@@ -438,7 +441,8 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
         map.on('moveend', later);
         unhookSst = () => { clearTimeout(timer); map.off('moveend', later); };
         draw();
-        grid0.fresh.then((g) => { if (alive && g) { grid = g; draw(); } });
+        setSstGrid(grid0);
+        grid0.fresh.then((g) => { if (alive && g) { grid = g; setSstGrid(g); draw(); } });
       }).catch(() => {
         if (!alive) return;
         setSstRangeF(null);
@@ -642,7 +646,8 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
     const map = mapRef.current;
     if (!map) return;
     if (isoRef.current) { isoRef.current.remove(); isoRef.current = null; }
-    if (active !== 'sst' || dateISO || !showBreaks || !isoData?.lines?.length) return;
+    if (active !== 'sst' || dateISO || !showBreaks) return;
+    if (!sstGrid && !isoData?.lines?.length) return;
     if (!map.getPane('isopane')) {
       map.createPane('isopane');
       map.getPane('isopane').style.zIndex = 420;      // over the colour, under current and spots
@@ -654,21 +659,20 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
       { color: '#ff2d8a', weight: 2.6, opacity: 0.95 },
       { color: '#ff1f5a', weight: 3.6, opacity: 1 },
     ];
-    const group = L.layerGroup();
-    for (const line of isoData.lines) {
-      for (const [strength, pts] of line.runs) {
-        L.polyline(pts, { ...(STYLE[strength] || STYLE[0]), renderer, interactive: false, smoothFactor: 1 }).addTo(group);
-      }
-    }
+    const group = L.layerGroup().addTo(map);
+    const linesLayer = L.layerGroup().addTo(group);
+    const labels = L.layerGroup().addTo(group);
+    let current = { lines: [], labels: [] };
+    let dead = false, seq = 0, timer = null;
+
     /* Labels: one per line, but never two on top of each other. Rebuilt
        on every zoom and pan, keeping a label only if it is at least 70 px
        from every label already placed. */
-    const labels = L.layerGroup().addTo(group);
     const placeLabels = () => {
       labels.clearLayers();
       const kept = [];
       const b = map.getBounds().pad(0.1);
-      for (const [lat, lon, f] of isoData.labels || []) {
+      for (const [lat, lon, f] of current.labels || []) {
         if (!b.contains([lat, lon])) continue;
         const p = map.latLngToContainerPoint([lat, lon]);
         if (kept.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 70)) continue;
@@ -680,12 +684,37 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
         }).addTo(labels);
       }
     };
-    placeLabels();
-    map.on('zoomend moveend', placeLabels);
-    group.addTo(map);
-    isoRef.current = { remove: () => { map.off('zoomend moveend', placeLabels); map.removeLayer(group); } };
+    const show = (data) => {
+      current = data;
+      linesLayer.clearLayers();
+      for (const line of data.lines || []) {
+        for (const [strength, pts] of line.runs) {
+          L.polyline(pts, { ...(STYLE[strength] || STYLE[0]), renderer, interactive: false, smoothFactor: 1 }).addTo(linesLayer);
+        }
+      }
+      placeLabels();
+    };
+
+    /* With the sea-temperature numbers loaded, the lines are worked out
+       for the water on screen, off the main thread, after every pan and
+       zoom (ocean-render.js, linesForView): that is how they cover the
+       whole area. Without the numbers, the server's Gulf file is drawn. */
+    const compute = () => {
+      const b = map.getBounds();
+      const mine = ++seq;
+      linesForView(sstGrid, { south: b.getSouth(), north: b.getNorth(), west: b.getWest(), east: b.getEast() })
+        .then((d) => { if (!dead && mine === seq) show(d); })
+        .catch(() => { if (!dead && mine === seq && isoData?.lines?.length) show(isoData); });
+    };
+    const onMove = () => {
+      if (sstGrid) { clearTimeout(timer); timer = setTimeout(compute, 300); }
+      else placeLabels();
+    };
+    if (sstGrid) compute(); else show(isoData);
+    map.on('moveend', onMove);
+    isoRef.current = { remove: () => { dead = true; clearTimeout(timer); map.off('moveend', onMove); map.removeLayer(group); } };
     return () => { if (isoRef.current) { isoRef.current.remove(); isoRef.current = null; } };
-  }, [active, dateISO, showBreaks, isoData]);
+  }, [active, dateISO, showBreaks, isoData, sstGrid]);
 
   useEffect(() => {
     const map = mapRef.current;

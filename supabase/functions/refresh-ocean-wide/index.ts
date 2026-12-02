@@ -14,7 +14,6 @@
                          screen, so the colours stay sharp whether you are
                          looking at the whole Atlantic or one ledge.
      sst-grid.json       what the grid is: bounds, size, date, encoding
-     sst-isotherms.json  temperature-break lines for the whole area
      chl-wide-latest.png chlorophyll, 8-day composite, the whole area
 
    Sea temperature is fetched as NetCDF: 13 MB in 8 s, where the same grid
@@ -24,8 +23,6 @@
 */
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-// deno-lint-ignore no-explicit-any
-import { isotherms } from '../_shared/isotherms.js';
 // deno-lint-ignore no-explicit-any
 import { readGrid } from '../_shared/netcdf3.js';
 
@@ -121,12 +118,11 @@ Deno.serve(async (req: Request) => {
     if (up.error) throw new Error(`upload grid details: ${up.error.message}`);
     results.grid = { ok: true, rows: R, cols: C, bytes: gz.byteLength, host };
 
-    const { lines, labels } = isotherms({ lats, lons: g.lon, values: F }, { minPoints: 14, tolerance: 0.012 });
-    if (lines.length < 30) throw new Error(`only ${lines.length} lines - not published`);
-    const body = JSON.stringify({ schema: 'reelintel-isotherms/v1', step_f: 1, bounds: WIDE, lines, labels });
-    up = await put('sst-isotherms.json', body, 'application/json');
-    if (up.error) throw new Error(`upload lines: ${up.error.message}`);
-    results.isotherms = { ok: true, lines: lines.length, bytes: body.length };
+    // The temperature-break lines are NOT drawn here: for the whole area
+    // that ran over the 2-second compute limit edge functions have
+    // (2026-12-02, "CPU Time exceeded"). The app draws them from this grid
+    // for the water on screen (src/ocean-render.js, linesForView).
+
   } catch (e) {
     results.sst = { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
