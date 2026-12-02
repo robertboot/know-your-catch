@@ -20,3 +20,7 @@ export const snapshotUrl = (layerKey) =>
   SUPABASE_URL
     ? `${SUPABASE_URL}/storage/v1/object/public/ocean-maps/${layerKey}-latest.png`
     : null;
+
+// Temperature-break lines, written by refresh-ocean-maps beside the images.
+export const isothermsUrl = () =>
+  SUPABASE_URL ? `${SUPABASE_URL}/storage/v1/object/public/ocean-maps/sst-isotherms.json` : null;

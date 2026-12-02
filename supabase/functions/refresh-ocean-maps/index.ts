@@ -36,6 +36,8 @@
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+// deno-lint-ignore no-explicit-any
+import { isotherms, gridFromCsv0 } from '../_shared/isotherms.js';
 
 const BUCKET = 'ocean-maps';
 /* Same failover as find-hotspots, and for the same reason: coastwatch.pfeg
@@ -299,6 +301,39 @@ Deno.serve(async (req: Request) => {
       ok: true, path, bytes: got.bytes.byteLength,
       dataset: layer.dataset, width, height,
     };
+  }
+
+  /* Temperature-break lines: one line per whole °F, drawn bold where the
+     water changes fast (see _shared/isotherms.js). The numbers come from
+     the same MUR field the sea-temp picture is coloured from, every third
+     grid point (about 3 km) - measured 2026-12-02 at 1.5 s to fetch, under
+     half a second to draw, 65 KB out. The app draws the lines itself, so
+     they stay sharp at any zoom. A failure leaves yesterday's file. */
+  try {
+    const subset = `analysed_sst[(last)][(${REGION.south}):3:(${REGION.north})][(${REGION.west}):3:(${REGION.east})]`;
+    let text = '', host = '';
+    for (const h of ERDDAP_HOSTS) {
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), 45_000);
+      try {
+        const r = await fetch(`${h}/griddap/jplMURSST41.csv0?${subset}`, { signal: ctl.signal });
+        if (r.ok) { text = await r.text(); host = h; break; }
+      } catch { /* next host */ } finally { clearTimeout(timer); }
+    }
+    if (!text) throw new Error('no ERDDAP host answered');
+    const observed = text.slice(0, text.indexOf(','));
+    const grid = gridFromCsv0(text);
+    const { lines, labels } = isotherms(grid);
+    if (lines.length < 10) throw new Error(`only ${lines.length} lines - not published`);
+    const body = JSON.stringify({ schema: 'reelintel-isotherms/v1', observed, step_f: 1, bounds: REGION, lines, labels });
+    const { error } = await db.storage.from(BUCKET).upload('sst-isotherms.json', new TextEncoder().encode(body), {
+      contentType: 'application/json', upsert: true, cacheControl: '3600',
+    });
+    if (error) throw new Error(`upload: ${error.message}`);
+    published += 1;
+    results.isotherms = { ok: true, path: 'sst-isotherms.json', bytes: body.length, lines: lines.length, time: observed, host };
+  } catch (e) {
+    results.isotherms = { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
 
   /* The sharp chlorophyll picture: one image, already stacked.

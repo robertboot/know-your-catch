@@ -23,7 +23,7 @@ import { imageUrl, cacheAge } from './tile-cache.js';
 import { describeAge, readMarineCache, writeMarineCache } from './marine-cache.js';
 import { BASEMAP_URL, BASEMAP_ATTRIBUTION, BASEMAP_MAX_ZOOM, addBasinLabel } from './basemap.js';
 import { createCurrentFlowLayer } from './current-flow.js';
-import { SNAPSHOT_BOUNDS, snapshotUrl } from './ocean-snapshots.js';
+import { SNAPSHOT_BOUNDS, snapshotUrl, isothermsUrl } from './ocean-snapshots.js';
 import { TRIP_MODES } from './trip-modes.js';
 import { DAYS_CACHE, homeWater, spotAgeNote, groupByBreak, breakKey, upcomingDays, dayChipLabel } from './home-water.js';
 import { fishabilityHour, fishabilityGrade, fishabilityColor } from './forecast-extras.js';
@@ -124,7 +124,7 @@ const LAYERS = {
     dataset: 'jplMURSST41', variable: 'analysed_sst',
     units: '°F (approx)',
     legendStops: sstLegendStops(),
-    blurb: 'Warm-to-cool edges (temperature breaks) concentrate pelagics. Look for tight color gradients, not just the warmest water.',
+    blurb: 'Warm-to-cool edges (temperature breaks) concentrate pelagics. Each thin line is one degree; where the lines bunch up the water is changing fast, and the pink lines are the breaks — where it changes fastest.',
   },
 };
 
@@ -193,6 +193,10 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
      bare water. One tap in the layers panel brings it back. */
   const [showCurrent, setShowCurrent] = useState(false);
   const [showSpecies, setShowSpecies] = useState(false);
+  // Temperature-break lines, drawn over Sea temp. On unless turned off.
+  const [showBreaks, setShowBreaks] = useState(true);
+  const [isoData, setIsoData] = useState(null);
+  const isoRef = useRef(null);
   /* Embedded, the controls float on the map instead of stacking above it.
      Stacked, they pushed the map most of a screen down the page — the
      angler scrolled past four rows of switches to reach the thing the
@@ -522,6 +526,72 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
   useEffect(() => {
     try { localStorage.setItem(SPECIES_PREFS_KEY, JSON.stringify([...speciesOn])); } catch { /* never worth a crash */ }
   }, [speciesOn]);
+
+  /* Temperature-break lines (refresh-ocean-maps -> sst-isotherms.json).
+     Loaded the first time Sea temp is shown, saved for offline like the
+     images, and drawn as real lines so they stay sharp at any zoom. Only
+     for the latest view: there are no lines for a past date. */
+  useEffect(() => {
+    if (active !== 'sst' || dateISO || isoData) return;
+    const url = isothermsUrl();
+    if (!url) return;
+    let alive = true;
+    const read = (blobUrl) => fetch(blobUrl).then((r) => r.json()).then((d) => { if (alive && d?.lines) setIsoData(d); }).catch(() => {});
+    imageUrl(url).then(({ url: src, fresh }) => {
+      if (src) read(src);
+      fresh?.then((next) => { if (next) read(next); });
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [active, dateISO, isoData]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (isoRef.current) { isoRef.current.remove(); isoRef.current = null; }
+    if (active !== 'sst' || dateISO || !showBreaks || !isoData?.lines?.length) return;
+    if (!map.getPane('isopane')) {
+      map.createPane('isopane');
+      map.getPane('isopane').style.zIndex = 420;      // over the colour, under current and spots
+      map.getPane('isopane').style.pointerEvents = 'none';
+    }
+    const renderer = L.canvas({ pane: 'isopane', padding: 0.3 });
+    const STYLE = [
+      { color: '#ffffff', weight: 1, opacity: 0.6 },
+      { color: '#ff2d8a', weight: 2.6, opacity: 0.95 },
+      { color: '#ff1f5a', weight: 3.6, opacity: 1 },
+    ];
+    const group = L.layerGroup();
+    for (const line of isoData.lines) {
+      for (const [strength, pts] of line.runs) {
+        L.polyline(pts, { ...(STYLE[strength] || STYLE[0]), renderer, interactive: false, smoothFactor: 1 }).addTo(group);
+      }
+    }
+    /* Labels: one per line, but never two on top of each other. Rebuilt
+       on every zoom and pan, keeping a label only if it is at least 70 px
+       from every label already placed. */
+    const labels = L.layerGroup().addTo(group);
+    const placeLabels = () => {
+      labels.clearLayers();
+      const kept = [];
+      const b = map.getBounds().pad(0.1);
+      for (const [lat, lon, f] of isoData.labels || []) {
+        if (!b.contains([lat, lon])) continue;
+        const p = map.latLngToContainerPoint([lat, lon]);
+        if (kept.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 70)) continue;
+        kept.push(p);
+        L.marker([lat, lon], {
+          pane: 'isopane', interactive: false, keyboard: false,
+          icon: L.divIcon({ className: 'kyc-iso-label', iconSize: null,
+            html: `<span style="font:700 11px/1 -apple-system,Helvetica,Arial,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 2px #000;white-space:nowrap;transform:translate(-50%,-50%);display:inline-block">${Math.round(f)}°</span>` }),
+        }).addTo(labels);
+      }
+    };
+    placeLabels();
+    map.on('zoomend moveend', placeLabels);
+    group.addTo(map);
+    isoRef.current = { remove: () => { map.off('zoomend moveend', placeLabels); map.removeLayer(group); } };
+    return () => { if (isoRef.current) { isoRef.current.remove(); isoRef.current = null; } };
+  }, [active, dateISO, showBreaks, isoData]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -1014,6 +1084,7 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
             {overlayChip(showCatches, 'My catches', () => toggleOverlay(setShowCatches))}
             {overlayChip(showCurrent, 'Current', () => toggleOverlay(setShowCurrent))}
             {overlayChip(showSpecies, 'Species', () => toggleOverlay(setShowSpecies))}
+            {active === 'sst' && !dateISO && overlayChip(showBreaks, 'Temp breaks', () => toggleOverlay(setShowBreaks))}
           </div>
             {/* Which species, directly under the switch that turns them on.
                 These were below the map, which put the control a scroll away
@@ -1198,6 +1269,7 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
                   {overlayChip(showCatches, 'My catches', () => toggleOverlay(setShowCatches))}
                   {overlayChip(showCurrent, 'Current', () => toggleOverlay(setShowCurrent))}
                   {overlayChip(showSpecies, 'Species', () => toggleOverlay(setShowSpecies))}
+                  {active === 'sst' && !dateISO && overlayChip(showBreaks, 'Temp breaks', () => toggleOverlay(setShowBreaks))}
                 </div>
                 {showSpecies && (
                   <div style={{ display: 'flex', gap: 7, marginTop: 10, flexWrap: 'wrap' }}>
