@@ -904,10 +904,17 @@ function renderHtml(p: any, best: Day | undefined): string {
 <tr><td align="center" style="padding:0;">
 <table role="presentation" width="640" cellpadding="0" cellspacing="0" style="width:640px;max-width:640px;background:${BG};">
 
-  <!-- masthead: logo, title and tagline are in the artwork; the alt text
-       carries them for anyone with images off -->
+  <!-- masthead: Rob's "Monday morning - your offshore brief" picture
+       (2026-12-02), the same one that heads the sign-up page, so the
+       email looks like the thing people signed up for. The picture has
+       no ReelIntel name in it, so the logo sits above it; the alt text
+       carries both for anyone with images off. A new file name, because
+       mail clients keep images by address. -->
+  <tr><td align="center" style="padding:18px 0 14px;background:${OUT};">
+    <img src="${SITE}/brand/icon-horz.png" height="34" alt="ReelIntel" style="display:inline-block;height:34px;width:auto;border:0;">
+  </td></tr>
   <tr><td style="padding:0;">
-    <img src="${SITE}/brand/newsletter-masthead.jpg" width="640" alt="ReelIntel — Your Offshore Outlook. Built for Offshore."
+    <img src="${SITE}/brand/newsletter-hero.jpg" width="640" alt="Monday morning: your offshore brief. Season openings and closures, and this week's offshore forecast."
          style="display:block;width:100%;max-width:640px;height:auto;border:0;">
   </td></tr>
   <tr><td style="padding:16px 32px 22px;background:${OUT};font-family:${F};">
