@@ -356,7 +356,11 @@ Deno.serve(async (req: Request) => {
 
      If the copy fails, what is in the bucket is left alone. */
   const COMPOSITE = 'https://raw.githubusercontent.com/robertboot/know-your-catch/ocean-data';
-  const BLANK_PNG = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0));
+  // One fully see-through pixel. The one used from 2026-12-01 to 12-02 was
+  // a half-see-through BLUE pixel (0,0,255,127) - a common placeholder
+  // copied without checking - and installed apps stretched it over the
+  // whole Gulf as a blue sheet. Decoded and checked this time.
+  const BLANK_PNG = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABpfZFQAAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0));
   const put = (path: string, bytes: Uint8Array) => db.storage.from(BUCKET).upload(path, bytes, {
     contentType: 'image/png', upsert: true, cacheControl: '3600',
   });

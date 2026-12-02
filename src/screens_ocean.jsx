@@ -147,7 +147,8 @@ const LAYERS = {
    it publishes a stack, so they cost two tiny requests - and on a day
    NOAA is down and no stack has been published (2026-12-01 was one),
    the map still has the three passes it had before. */
-const CHL_PASS_KEYS = ['chlh2', 'chlh1', 'chlh0'];   // drawn in this order
+// chlh1 and chlh2 are placeholders kept only for older app builds.
+const CHL_PASS_KEYS = ['chlh0'];
 
 /* Suggested-spot colours by edge kind — match the popup copy. */
 export const SPOT_COLORS = {
