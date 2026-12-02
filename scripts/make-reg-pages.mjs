@@ -196,7 +196,7 @@ for (const jid of ORDER) {
 <p class="lede"><span data-rs="${esc(`${main.j}|${main.s}|${main.sector}`)}" data-kind="say" data-name="${esc(sp.commonName)}" data-place="${esc(W.place)}">${esc(answer)}</span>${sp.scientific ? ` <span class="small"><em>${esc(sp.scientific)}</em></span>` : ''}</p>
 ${cards}
 <p class="small">Open or closed is worked out from the season dates above each time this page is opened. The official rules are set by ${esc(J?.agency || 'the agency')}: <a href="${esc(J?.regsUrl || '#')}" rel="noopener">${esc(J?.agency || 'agency')} regulations</a>.</p>
-${elsewhere ? `<h2>${esc(sp.commonName)} in other waters</h2><ul class="list">${elsewhere}</ul>` : ''}`;
+${elsewhere ? `<h2>${esc(sp.commonName)} in other waters</h2><ul class="list">${elsewhere}</ul><p class="small"><a href="/regulations/fish/${sslug(sp.id)}/">See ${esc(sp.commonName.toLowerCase())} in every water on one page</a></p>` : ''}`;
     const jsonld = st.say ? { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: [{ '@type': 'Question',
       name: `Is ${sp.commonName.toLowerCase()} season open in ${W.place}?`,
       acceptedAnswer: { '@type': 'Answer', text: `${answer} Season: ${cleanSeason(main.season) || main.season}` } }] } : null;
@@ -215,6 +215,38 @@ ${elsewhere ? `<h2>${esc(sp.commonName)} in other waters</h2><ul class="list">${
 <h1>${esc(W.short)} saltwater fishing regulations</h1>
 <p class="lede">What is open and closed today in ${esc(W.place)}, for ${names.length} species. Tap one for its season, size and bag limit.</p>
 <ul class="list">${items}</ul>`,
+  }));
+  urls.push(url); pages++;
+}
+
+/* One page per fish, across every water.
+   A post that goes to the whole Gulf cannot link to Alabama's page: the
+   reader in Texas lands on somebody else's rules. This is the page such
+   a post links to - the same fish in each water we cover, with its own
+   status, size and bag, and a link through to that water's full page. */
+const fishIds = [...new Set([...groups.values()].flatMap((g) => [...g.keys()]))];
+for (const sid of fishIds) {
+  const sp = speciesById.get(sid);
+  const waters = ORDER.filter((o) => groups.get(o)?.has(sid));
+  if (!sp || waters.length < 2) continue;
+  const url = `${SITE}/regulations/fish/${sslug(sid)}/`;
+  const cards = waters.map((o) => {
+    const list = groups.get(o).get(sid);
+    return list.map((r) => {
+      const st = statusOf(r);
+      return `<div class="card"><div class="who">${esc(WATERS[o].short)}${r.sector !== 'all' ? ` &middot; ${esc(SECTOR[r.sector] || r.sector)}` : ''}</div>
+<span class="badge ${st.cls}" data-rs="${esc(`${r.j}|${r.s}|${r.sector}`)}" data-kind="badge">${esc(st.label)}</span>${limits(r)}
+<p class="small" style="margin:12px 0 0"><a href="/regulations/${WATERS[o].slug}/${sslug(sid)}/">Who this applies to, and the full ${esc(WATERS[o].short)} rule</a></p></div>`;
+    }).join('\n');
+  }).join('\n');
+  write(`regulations/fish/${sslug(sid)}/index.html`, shell({
+    title: `${sp.commonName} season, size and bag limits by state | ReelIntel`,
+    description: `Is ${sp.commonName.toLowerCase()} open? Season, size limit and bag limit in ${waters.map((o) => WATERS[o].short).join(', ')}, with what is open today.`.slice(0, 158),
+    url, rq: `s=${sid}`,
+    body: `<div class="crumb"><a href="/regulations/">Fishing regulations</a></div>
+<h1>${esc(sp.commonName)}: every water</h1>
+<p class="lede">Season, size and bag limit for ${esc(sp.commonName.toLowerCase())} in each water we cover. The rules change at the state line, so find yours.${sp.scientific ? ` <span class="small"><em>${esc(sp.scientific)}</em></span>` : ''}</p>
+${cards}`,
   }));
   urls.push(url); pages++;
 }
