@@ -73,61 +73,7 @@ Deno.serve(async (req: Request) => {
     db.storage.from(BUCKET).upload(path, typeof body === 'string' ? new TextEncoder().encode(body) : body,
       { contentType, upsert: true, cacheControl: '3600' });
   const results: Record<string, unknown> = {};
-
-  // ---- sea temperature: the grid and the lines
-  try {
-    const q = `analysed_sst[(last)][(${WIDE.south}):${STRIDE}:(${WIDE.north})][(${WIDE.west}):${STRIDE}:(${WIDE.east})]`;
-    const { r, host } = await fetchFirst(`/griddap/jplMURSST41.nc?${q}`, 90_000,
-      (x) => !/text|html|xml/i.test(x.headers.get('content-type') || ''));
-    const g = readGrid(new Uint8Array(await r.arrayBuffer()).buffer, 'analysed_sst');
-    const latAsc = g.lat[0] < g.lat[g.lat.length - 1];
-    const lats: number[] = latAsc ? g.lat : [...g.lat].reverse();
-    const R = lats.length, C = g.lon.length;
-    const F = new Float64Array(R * C);
-    for (let i = 0; i < R; i++) {
-      const src = latAsc ? i : R - 1 - i;
-      for (let j = 0; j < C; j++) {
-        const c = g.data[src * C + j];
-        F[i * C + j] = Number.isFinite(c) ? (c > 200 ? c - 273.15 : c) * 9 / 5 + 32 : NaN;
-      }
-    }
-    const finite = F.reduce((a, v) => a + (Number.isFinite(v) ? 1 : 0), 0);
-    if (finite < R * C * 0.2) throw new Error(`only ${finite} of ${R * C} cells have a temperature - not published`);
-
-    const bytes = new Uint8Array(R * C);
-    for (let k = 0; k < F.length; k++) {
-      const v = F[k];
-      bytes[k] = Number.isFinite(v) ? Math.max(1, Math.min(255, Math.round((v - ENC_BASE_F) / ENC_STEP_F) + 1)) : 0;
-    }
-    const gz = await gzip(bytes);
-    // The day the satellite field is for: ERDDAP answers the time axis cheaply.
-    let observed: string | null = null;
-    try {
-      const t = await fetchFirst('/griddap/jplMURSST41.json?time%5B(last)%5D', 30_000, () => true);
-      observed = (await t.r.json())?.table?.rows?.[0]?.[0] ?? null;
-    } catch { /* the date is a nicety; the map is not */ }
-    let up = await put('sst-grid.bin.gz', gz, 'application/gzip');
-    if (up.error) throw new Error(`upload grid: ${up.error.message}`);
-    const meta = {
-      schema: 'reelintel-sst-grid/v1', rows: R, cols: C,
-      lat0: lats[0], dlat: (lats[R - 1] - lats[0]) / (R - 1),
-      lon0: g.lon[0], dlon: (g.lon[C - 1] - g.lon[0]) / (C - 1),
-      bounds: WIDE, order: 'rows south to north, columns west to east',
-      encoding: { nodata: 0, base_f: ENC_BASE_F, step_f: ENC_STEP_F, formula: 'F = base_f + (byte - 1) * step_f' },
-      observed, refreshed: new Date().toISOString(),
-    };
-    up = await put('sst-grid.json', JSON.stringify(meta), 'application/json');
-    if (up.error) throw new Error(`upload grid details: ${up.error.message}`);
-    results.grid = { ok: true, rows: R, cols: C, bytes: gz.byteLength, host };
-
-    // The temperature-break lines are NOT drawn here: for the whole area
-    // that ran over the 2-second compute limit edge functions have
-    // (2026-12-02, "CPU Time exceeded"). The app draws them from this grid
-    // for the water on screen (src/ocean-render.js, linesForView).
-
-  } catch (e) {
-    results.sst = { ok: false, error: e instanceof Error ? e.message : String(e) };
-  }
+  const writeManifest = () => put('wide-manifest.json', JSON.stringify({ refreshed: new Date().toISOString(), bounds: WIDE, results }, null, 1), 'application/json');
 
   /* ---- chlorophyll for the whole area.
      First choice: twelve days of NOAA-20 and NOAA-21 passes stacked, newest
@@ -163,7 +109,7 @@ Deno.serve(async (req: Request) => {
       width: '2260', height: '2120',
       layers: 'erdMH1chla8day_R2022NRT:chlorophyll', styles: '', format: 'image/png', transparent: 'true',
     });
-    const { r, host } = await fetchFirst(`/wms/erdMH1chla8day_R2022NRT/request?${params}`, 90_000,
+    const { r, host } = await fetchFirst(`/wms/erdMH1chla8day_R2022NRT/request?${params}`, 40_000,
       (x) => /image\/png/i.test(x.headers.get('content-type') || ''));
     const png = new Uint8Array(await r.arrayBuffer());
     if (png.byteLength < 20_000) throw new Error(`chlorophyll image only ${png.byteLength} bytes`);
@@ -174,6 +120,66 @@ Deno.serve(async (req: Request) => {
     results.chl_wide = { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
 
-  await put('wide-manifest.json', JSON.stringify({ refreshed: new Date().toISOString(), bounds: WIDE, results }, null, 1), 'application/json');
+  await writeManifest();
+
+  // ---- sea temperature: the grid
+  // Last, because it is the slow one: the free plan stops a function at
+  // 150 s, and on 2026-12-02 a slow NOAA ran it out before the quick
+  // chlorophyll copy ever started. The manifest is written after each part.
+  try {
+    const q = `analysed_sst[(last)][(${WIDE.south}):${STRIDE}:(${WIDE.north})][(${WIDE.west}):${STRIDE}:(${WIDE.east})]`;
+    const { r, host } = await fetchFirst(`/griddap/jplMURSST41.nc?${q}`, 50_000,
+      (x) => !/text|html|xml/i.test(x.headers.get('content-type') || ''));
+    const g = readGrid(new Uint8Array(await r.arrayBuffer()).buffer, 'analysed_sst');
+    const latAsc = g.lat[0] < g.lat[g.lat.length - 1];
+    const lats: number[] = latAsc ? g.lat : [...g.lat].reverse();
+    const R = lats.length, C = g.lon.length;
+    const F = new Float64Array(R * C);
+    for (let i = 0; i < R; i++) {
+      const src = latAsc ? i : R - 1 - i;
+      for (let j = 0; j < C; j++) {
+        const c = g.data[src * C + j];
+        F[i * C + j] = Number.isFinite(c) ? (c > 200 ? c - 273.15 : c) * 9 / 5 + 32 : NaN;
+      }
+    }
+    const finite = F.reduce((a, v) => a + (Number.isFinite(v) ? 1 : 0), 0);
+    if (finite < R * C * 0.2) throw new Error(`only ${finite} of ${R * C} cells have a temperature - not published`);
+
+    const bytes = new Uint8Array(R * C);
+    for (let k = 0; k < F.length; k++) {
+      const v = F[k];
+      bytes[k] = Number.isFinite(v) ? Math.max(1, Math.min(255, Math.round((v - ENC_BASE_F) / ENC_STEP_F) + 1)) : 0;
+    }
+    const gz = await gzip(bytes);
+    // The day the satellite field is for: ERDDAP answers the time axis cheaply.
+    let observed: string | null = null;
+    try {
+      const t = await fetchFirst('/griddap/jplMURSST41.json?time%5B(last)%5D', 10_000, () => true);
+      observed = (await t.r.json())?.table?.rows?.[0]?.[0] ?? null;
+    } catch { /* the date is a nicety; the map is not */ }
+    let up = await put('sst-grid.bin.gz', gz, 'application/gzip');
+    if (up.error) throw new Error(`upload grid: ${up.error.message}`);
+    const meta = {
+      schema: 'reelintel-sst-grid/v1', rows: R, cols: C,
+      lat0: lats[0], dlat: (lats[R - 1] - lats[0]) / (R - 1),
+      lon0: g.lon[0], dlon: (g.lon[C - 1] - g.lon[0]) / (C - 1),
+      bounds: WIDE, order: 'rows south to north, columns west to east',
+      encoding: { nodata: 0, base_f: ENC_BASE_F, step_f: ENC_STEP_F, formula: 'F = base_f + (byte - 1) * step_f' },
+      observed, refreshed: new Date().toISOString(),
+    };
+    up = await put('sst-grid.json', JSON.stringify(meta), 'application/json');
+    if (up.error) throw new Error(`upload grid details: ${up.error.message}`);
+    results.grid = { ok: true, rows: R, cols: C, bytes: gz.byteLength, host };
+
+    // The temperature-break lines are NOT drawn here: for the whole area
+    // that ran over the 2-second compute limit edge functions have
+    // (2026-12-02, "CPU Time exceeded"). The app draws them from this grid
+    // for the water on screen (src/ocean-render.js, linesForView).
+
+  } catch (e) {
+    results.sst = { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+
+  await writeManifest();
   return json({ ok: Object.values(results).some((x: any) => x?.ok), results });
 });
