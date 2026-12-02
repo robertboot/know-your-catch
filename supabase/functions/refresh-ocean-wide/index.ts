@@ -131,8 +131,33 @@ Deno.serve(async (req: Request) => {
     results.sst = { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
 
-  // ---- chlorophyll, 8-day composite, the whole area
+  /* ---- chlorophyll for the whole area.
+     First choice: twelve days of NOAA-20 and NOAA-21 passes stacked, newest
+     on top, at 1.5 km - built by the chl-composite GitHub workflow
+     (scripts/ocean/chl_composite.py --wide) and left on the ocean-data
+     branch. The 8-day MODIS picture below is the fallback: on 2026-12-02 it
+     was mostly cloud holes outside the Gulf. */
+  let chlDone = false;
   try {
+    const BR = 'https://raw.githubusercontent.com/robertboot/know-your-catch/ocean-data';
+    const stamp = Date.now();
+    const meta = await (await fetch(`${BR}/chl-composite-wide.json?t=${stamp}`)).json();
+    const b = meta?.bounds || {};
+    if (b.south !== WIDE.south || b.north !== WIDE.north || b.west !== WIDE.west || b.east !== WIDE.east) throw new Error('composite is for other bounds');
+    const r = await fetch(`${BR}/chl-composite-wide.png?t=${stamp}`);
+    if (!r.ok) throw new Error(`composite image ${r.status}`);
+    const png = new Uint8Array(await r.arrayBuffer());
+    if (png.byteLength < 100_000 || png[0] !== 0x89) throw new Error('composite is not a picture');
+    const up = await put('chl-wide-latest.png', png, 'image/png');
+    if (up.error) throw new Error(`upload: ${up.error.message}`);
+    results.chl_wide = { ok: true, bytes: png.byteLength, source: 'VIIRS 12-day stack', newest: meta.newest_pass, covers_pct: meta.covers_pct };
+    chlDone = true;
+  } catch (e) {
+    results.chl_wide_stack = { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+
+  // ---- chlorophyll, 8-day composite, the whole area (fallback)
+  if (!chlDone) try {
     const params = new URLSearchParams({
       service: 'WMS', version: '1.3.0', request: 'GetMap', crs: 'EPSG:4326',
       bbox: `${WIDE.south},${WIDE.west},${WIDE.north},${WIDE.east}`,

@@ -38,6 +38,17 @@ DAYS = 12
 # SNAPSHOT_BOUNDS in src/ocean-snapshots.js. An overlay drawn with other
 # bounds looks perfectly reasonable and is a hundred miles wrong.
 S, W, N, E = 22.0, -98.5, 31.5, -77.5
+STRIDE = 1
+NAME = "chl-composite"
+# --wide: the whole area the app's maps cover since 2026-12-02 - the Gulf
+# including Mexico, the Caribbean and the Atlantic coast to Maine. Must
+# match WIDE_BOUNDS in src/ocean-snapshots.js. Every second point (1.5 km),
+# because at full resolution it is 26 million pixels a pass; the Gulf
+# keeps its full-resolution picture, drawn on top.
+if "--wide" in sys.argv:
+    S, W, N, E = 8.0, -98.5, 45.0, -59.0
+    STRIDE = 2
+    NAME = "chl-composite-wide"
 # The legend prints a log 0.03-30 mg/m3 rainbow; every layer uses it.
 COLORBAR = ".colorBar=Rainbow||Log|0.03|30|"
 TRIES = 4
@@ -61,7 +72,7 @@ def pass_times(dataset):
 
 
 def pass_image(dataset, when):
-    q = f"chlor_a%5B({when})%5D%5B(0.0)%5D%5B({S}):({N})%5D%5B({W}):({E})%5D&{COLORBAR}"
+    q = f"chlor_a%5B({when})%5D%5B(0.0)%5D%5B({S}):{STRIDE}:({N})%5D%5B({W}):{STRIDE}:({E})%5D&{COLORBAR}"
     data = get(f"{ERDDAP}/{dataset}.transparentPng?{q}")
     if data[:8] != b"\x89PNG\r\n\x1a\n":
         raise RuntimeError(f"{dataset} {when}: not a PNG")
@@ -123,7 +134,7 @@ def main(out_dir):
     alpha = canvas.getchannel("A")
     pal = canvas.convert("RGB").quantize(255, method=Image.Quantize.MEDIANCUT)
     pal.paste(255, mask=alpha.point(lambda a: 255 if a == 0 else 0))
-    pal.save(out / "chl-composite.png", optimize=True, transparency=255)
+    pal.save(out / f"{NAME}.png", optimize=True, transparency=255)
 
     meta = {
         "schema": "reelintel-chl-composite/v1",
@@ -136,10 +147,11 @@ def main(out_dir):
         "passes": used,
         "skipped": skipped,
     }
-    (out / "chl-composite.json").write_text(json.dumps(meta, indent=1) + "\n")
-    size_kb = (out / "chl-composite.png").stat().st_size // 1024
-    print(f"wrote chl-composite.png {canvas.size} {size_kb} KB · {len(used)} passes · covers {meta['covers_pct']}% · skipped {len(skipped)}")
+    (out / f"{NAME}.json").write_text(json.dumps(meta, indent=1) + "\n")
+    size_kb = (out / f"{NAME}.png").stat().st_size // 1024
+    print(f"wrote {NAME}.png {canvas.size} {size_kb} KB · {len(used)} passes · covers {meta['covers_pct']}% · skipped {len(skipped)}")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "ocean-out")
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    main(args[0] if args else "ocean-out")

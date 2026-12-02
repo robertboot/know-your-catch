@@ -34,7 +34,7 @@ concurrency:
 jobs:
   composite:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -44,6 +44,11 @@ jobs:
       - name: Build the composite
         # Exits non-zero, publishing nothing, if too few passes came back.
         run: python scripts/ocean/chl_composite.py ocean-out
+      - name: Build the whole-area composite (Gulf incl. Mexico, Caribbean, Atlantic coast)
+        # Best effort: if it fails the Gulf picture is still published, and
+        # the app shows the 8-day picture outside the Gulf instead.
+        continue-on-error: true
+        run: python scripts/ocean/chl_composite.py ocean-out --wide
       - name: Publish as the only commit on ocean-data
         run: |
           cd ocean-out
@@ -53,5 +58,6 @@ jobs:
           git config user.name "reelintel-bot"
           git config user.email "bot@reelintel.ai"
           git add chl-composite.png chl-composite.json vercel.json
+          git add chl-composite-wide.png chl-composite-wide.json 2>/dev/null || true
           git commit -q -m "chlorophyll composite $(date -u +%FT%H:%MZ)"
           git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ocean-data
