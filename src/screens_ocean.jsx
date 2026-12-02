@@ -197,6 +197,12 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
   const [showBreaks, setShowBreaks] = useState(true);
   const [isoData, setIsoData] = useState(null);
   const isoRef = useRef(null);
+  /* The range the sea-temp picture was ACTUALLY coloured with. The server
+     measures it from the water each refresh and writes it beside the
+     image (sst-latest.json); the legend used a month table instead, so in
+     December it read 57-75 °F over a picture coloured 62-83 °F. The
+     temperature lines, which print real degrees, made that visible. */
+  const [sstDrawn, setSstDrawn] = useState(null);
   /* Embedded, the controls float on the map instead of stacking above it.
      Stacked, they pushed the map most of a screen down the page — the
      angler scrolled past four rows of switches to reach the thing the
@@ -531,6 +537,21 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
      Loaded the first time Sea temp is shown, saved for offline like the
      images, and drawn as real lines so they stay sharp at any zoom. Only
      for the latest view: there are no lines for a past date. */
+  useEffect(() => {
+    if (active !== 'sst' || dateISO || sstDrawn) return;
+    const base = snapshotUrl('sst');
+    if (!base) return;
+    let alive = true;
+    const read = (u) => fetch(u).then((r) => r.json()).then((d) => {
+      if (alive && Number.isFinite(d?.lo) && Number.isFinite(d?.hi) && d.hi > d.lo) setSstDrawn([d.lo, d.hi]);
+    }).catch(() => {});
+    imageUrl(base.replace(/\.png$/, '.json')).then(({ url, fresh }) => {
+      if (url) read(url);
+      fresh?.then((n) => { if (n) read(n); });
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [active, dateISO, sstDrawn]);
+
   useEffect(() => {
     if (active !== 'sst' || dateISO || isoData) return;
     const url = isothermsUrl();
@@ -1399,7 +1420,9 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
                 : 'linear-gradient(90deg, #2b2f6b, #1f6f8b, #2bb673, #d4d400, #d47a00, #c62828)',
             }} />
             <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4 }}>
-              {cfg.legendStops.map((s, i) => <span key={i} style={{ fontSize: 10, color: T.inkMute }}>{s}</span>)}
+              {(active === 'sst' && !dateISO && sstDrawn
+                ? Array.from({ length: 6 }, (_, i) => `${cToF(sstDrawn[0] + ((sstDrawn[1] - sstDrawn[0]) * i) / 5)}°`)
+                : cfg.legendStops).map((s, i) => <span key={i} style={{ fontSize: 10, color: T.inkMute }}>{s}</span>)}
             </div>
           </>
         )}
