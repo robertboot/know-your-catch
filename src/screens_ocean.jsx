@@ -23,7 +23,8 @@ import { imageUrl, cacheAge } from './tile-cache.js';
 import { describeAge, readMarineCache, writeMarineCache } from './marine-cache.js';
 import { BASEMAP_URL, BASEMAP_ATTRIBUTION, BASEMAP_MAX_ZOOM, addBasinLabel } from './basemap.js';
 import { createCurrentFlowLayer } from './current-flow.js';
-import { SNAPSHOT_BOUNDS, snapshotUrl, isothermsUrl } from './ocean-snapshots.js';
+import { SNAPSHOT_BOUNDS, WIDE_BOUNDS, snapshotUrl, isothermsUrl, sstGridUrls, chlWideUrl } from './ocean-snapshots.js';
+import { mercatorize, loadSstGrid, visibleRangeF, renderSst, SST_GRADIENT_CSS } from './ocean-render.js';
 import { TRIP_MODES } from './trip-modes.js';
 import { DAYS_CACHE, homeWater, spotAgeNote, groupByBreak, breakKey, upcomingDays, dayChipLabel } from './home-water.js';
 import { fishabilityHour, fishabilityGrade, fishabilityColor } from './forecast-extras.js';
@@ -203,6 +204,9 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
      December it read 57-75 °F over a picture coloured 62-83 °F. The
      temperature lines, which print real degrees, made that visible. */
   const [sstDrawn, setSstDrawn] = useState(null);
+  // °F at the two ends of the scale when sea temperature is coloured here,
+  // for the water on screen (ocean-render.js). Null when it is not.
+  const [sstRangeF, setSstRangeF] = useState(null);
   /* Embedded, the controls float on the map instead of stacking above it.
      Stacked, they pushed the map most of a screen down the page — the
      angler scrolled past four rows of switches to reach the thing the
@@ -247,9 +251,11 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
   useEffect(() => {
     if (mapRef.current || !mapElRef.current) return undefined;
     const map = L.map(mapElRef.current, {
-      center: GULF_CENTER, zoom: GULF_ZOOM, minZoom: 5, maxZoom: 10,
+      center: GULF_CENTER, zoom: GULF_ZOOM, minZoom: 4, maxZoom: 10,
       zoomControl: true, attributionControl: true,
-      maxBounds: REGION_BOUNDS, maxBoundsViscosity: 1.0,
+      // The whole area since 2026-12-02: the Gulf including Mexico, the
+      // Caribbean and the Atlantic coast to Maine.
+      maxBounds: WIDE_BOUNDS, maxBoundsViscosity: 1.0,
     });
     cachedTileLayer(BASEMAP_URL, {
       attribution: BASEMAP_ATTRIBUTION, maxZoom: BASEMAP_MAX_ZOOM,
@@ -333,11 +339,17 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
     /* The data overlay, cache-first like the tiles. A stored image is
        shown immediately and refreshed behind the screen, so the map is
        useful the moment it opens and current the moment there is signal. */
-    const addOverlay = (url, onError) => {
-      imageUrl(url).then(({ url: src, cached, fresh }) => {
+    /* Every picture is redrawn for the map's own spacing of latitude
+       before it goes on (ocean-render.js, mercatorize), or it sits up to
+       6 nm off in the middle of the Gulf. */
+    const fit = (src, bounds) => mercatorize(src, bounds[0][0], bounds[1][0]).catch(() => src);
+    const addOverlay = (url, onError, bounds = REGION_BOUNDS) => {
+      imageUrl(url).then(async ({ url: raw, cached, fresh }) => {
         if (!alive) return;
-        if (!src) { onError?.(); return; }
-        const layer = L.imageOverlay(src, REGION_BOUNDS, {
+        if (!raw) { onError?.(); return; }
+        const src = await fit(raw, bounds);
+        if (!alive) return;
+        const layer = L.imageOverlay(src, bounds, {
           opacity: 0.72, attribution: 'Ocean data: NOAA CoastWatch / NASA',
         });
         layer.on('load', () => setStatus('ok'));
@@ -352,7 +364,7 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
         if (cached) {
           fresh.then((next) => {
             if (!alive || overlayRef.current !== layer) return;
-            if (next) layer.setUrl(next);
+            if (next) fit(next, bounds).then((u) => { if (alive && overlayRef.current === layer) layer.setUrl(u); });
             else cacheAge(url).then(ms => { if (alive) setOverlayAge(ms); }).catch(() => {});
           });
         }
@@ -370,15 +382,17 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
       CHL_PASS_KEYS.forEach((key, i) => {
         const url = snapshotUrl(key);
         if (!url) return;
-        imageUrl(url).then(({ url: src, fresh }) => {
-          if (!alive || !src) return;
+        imageUrl(url).then(async ({ url: raw, fresh }) => {
+          if (!alive || !raw) return;
+          const src = await fit(raw, REGION_BOUNDS);
+          if (!alive) return;
           const layer = L.imageOverlay(src, REGION_BOUNDS, { opacity: 0.85, zIndex: 2 + i });
           layer.on('error', () => map.removeLayer(layer));
           layer.addTo(map);
           dailyRef.current.push(layer);
           // The passes are the layers that go stale fastest.
           fresh?.then((next) => {
-            if (alive && next && dailyRef.current.includes(layer)) layer.setUrl(next);
+            if (alive && next && dailyRef.current.includes(layer)) fit(next, REGION_BOUNDS).then((u) => { if (alive) layer.setUrl(u); });
           });
         }).catch(() => {});
       });
@@ -387,6 +401,65 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
     // "Latest" reads the pre-rendered snapshot; if it's missing (bucket
     // not provisioned yet, or a refresh that never landed) we fall back
     // to a live ERDDAP render so the screen still works.
+    /* Sea temperature for the whole area, coloured here for the water on
+       screen. Falls back to the server's Gulf picture if the numbers are
+       not there (not built yet, or nothing saved offline). */
+    let unhookSst = null;
+    if (cfg.key === 'sst' && !dateISO) {
+      const { meta: metaUrl, grid: gridUrl } = sstGridUrls();
+      loadSstGrid(metaUrl, gridUrl).then((grid0) => {
+        if (!alive) return;
+        let grid = grid0, layer = null, timer = null, seq = 0;
+        const draw = () => {
+          const b = map.getBounds();
+          const range = visibleRangeF(grid, { south: b.getSouth(), north: b.getNorth(), west: b.getWest(), east: b.getEast() })
+            || visibleRangeF(grid, grid.meta.bounds);
+          if (!range) return;
+          const mine = ++seq;
+          renderSst(grid, range[0], range[1]).then((u) => {
+            if (!alive || mine !== seq) { URL.revokeObjectURL(u); return; }
+            const gb = grid.meta.bounds;
+            if (!layer) {
+              layer = L.imageOverlay(u, [[gb.south, gb.west], [gb.north, gb.east]], {
+                opacity: 0.72, attribution: 'Ocean data: NOAA CoastWatch / NASA JPL MUR',
+              }).addTo(map);
+              overlayRef.current = layer;
+            } else {
+              const old = layer._url;
+              layer.setUrl(u);
+              if (old && old.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(old), 2000);
+            }
+            setSstRangeF(range);
+            setStatus('ok');
+            setOverlayAge(null);
+          }).catch(() => {});
+        };
+        const later = () => { clearTimeout(timer); timer = setTimeout(draw, 250); };
+        map.on('moveend', later);
+        unhookSst = () => { clearTimeout(timer); map.off('moveend', later); };
+        draw();
+        grid0.fresh.then((g) => { if (alive && g) { grid = g; draw(); } });
+      }).catch(() => {
+        if (!alive) return;
+        setSstRangeF(null);
+        const snap = snapshotUrl('sst');
+        addOverlay(snap, () => { setStatus('loading'); addOverlay(liveUrl(), () => setStatus('error')); });
+      });
+      return () => { alive = false; unhookSst?.(); setSstRangeF(null); };
+    }
+
+    /* Chlorophyll: the 8-day composite for the whole area underneath, the
+       sharp twelve-day stack for the Gulf on top. Falls back to the Gulf
+       8-day picture if the wide one is not there. */
+    if (cfg.key === 'chl' && !dateISO) {
+      const WIDE = [WIDE_BOUNDS[0], WIDE_BOUNDS[1]];
+      addOverlay(chlWideUrl(), () => {
+        setStatus('loading');
+        addOverlay(snapshotUrl('chl'), () => { setStatus('loading'); addOverlay(liveUrl(), () => setStatus('error')); });
+      }, WIDE);
+      return () => { alive = false; };
+    }
+
     const snap = !dateISO ? snapshotUrl(cfg.key) : null;
     if (snap) {
       addOverlay(snap, () => {
@@ -1417,10 +1490,12 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
               height: 14, borderRadius: 4, marginTop: 10,
               background: active === 'chl'
                 ? 'linear-gradient(90deg, #2b2f6b, #1f6f8b, #2bb673, #9acd32, #d4d400, #7a3d00)'
-                : 'linear-gradient(90deg, #2b2f6b, #1f6f8b, #2bb673, #d4d400, #d47a00, #c62828)',
+                : SST_GRADIENT_CSS,
             }} />
             <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4 }}>
-              {(active === 'sst' && !dateISO && sstDrawn
+              {(active === 'sst' && !dateISO && sstRangeF
+                ? Array.from({ length: 6 }, (_, i) => `${Math.round(sstRangeF[0] + ((sstRangeF[1] - sstRangeF[0]) * i) / 5)}°`)
+                : active === 'sst' && !dateISO && sstDrawn
                 ? Array.from({ length: 6 }, (_, i) => `${cToF(sstDrawn[0] + ((sstDrawn[1] - sstDrawn[0]) * i) / 5)}°`)
                 : cfg.legendStops).map((s, i) => <span key={i} style={{ fontSize: 10, color: T.inkMute }}>{s}</span>)}
             </div>

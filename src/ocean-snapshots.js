@@ -24,3 +24,13 @@ export const snapshotUrl = (layerKey) =>
 // Temperature-break lines, written by refresh-ocean-maps beside the images.
 export const isothermsUrl = () =>
   SUPABASE_URL ? `${SUPABASE_URL}/storage/v1/object/public/ocean-maps/sst-isotherms.json` : null;
+
+/* The whole area, since 2026-12-02: the Gulf including Mexico, the
+   Caribbean and the Atlantic coast to Maine. Must match WIDE in
+   supabase/functions/refresh-ocean-wide/index.ts. SNAPSHOT_BOUNDS above
+   stays the Gulf box, because installed apps draw those files over it. */
+export const WIDE_BOUNDS = [[8.0, -98.5], [45.0, -59.0]];
+
+const bucket = (name) => (SUPABASE_URL ? `${SUPABASE_URL}/storage/v1/object/public/ocean-maps/${name}` : null);
+export const sstGridUrls = () => ({ meta: bucket('sst-grid.json'), grid: bucket('sst-grid.bin.gz') });
+export const chlWideUrl = () => bucket('chl-wide-latest.png');

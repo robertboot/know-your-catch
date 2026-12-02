@@ -56,3 +56,7 @@ verify_jwt = false
 # The public pages ask this what is open today.
 [functions.reg-status]
 verify_jwt = false
+
+# The ocean maps for the whole area (Gulf incl. Mexico, Caribbean, Atlantic coast).
+[functions.refresh-ocean-wide]
+verify_jwt = false
