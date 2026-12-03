@@ -62,8 +62,15 @@ Deno.serve(async (req: Request) => {
     if (!user) return json({ error: 'META_USER_TOKEN is not set' }, 500);
     try {
       const acc = await graph('me/accounts', { fields: 'id,name,access_token', access_token: user });
-      const page = (acc.data || []).find((p: any) => p.id === PAGE_ID);
-      if (!page?.access_token) return json({ error: 'the key does not manage the ReelIntel Page', pages: (acc.data || []).map((p: any) => p.name) }, 500);
+      let page = (acc.data || []).find((p: any) => p.id === PAGE_ID);
+      // A Page Rob reaches through the business portfolio may not be listed
+      // under his own Pages; ask for it by its ID instead.
+      if (!page?.access_token) {
+        try { page = await graph(PAGE_ID, { fields: 'id,name,access_token', access_token: user }); } catch (e) {
+          return json({ error: `the key cannot reach the ReelIntel Page: ${(e as Error).message}`, listed: (acc.data || []).map((p: any) => p.name) }, 500);
+        }
+      }
+      if (!page?.access_token) return json({ error: 'the key does not manage the ReelIntel Page', listed: (acc.data || []).map((p: any) => p.name) }, 500);
       pageToken = page.access_token;
       await db.from('meta_tokens').upsert({ name: 'page', token: pageToken, updated_at: new Date().toISOString() });
     } catch (e) {
