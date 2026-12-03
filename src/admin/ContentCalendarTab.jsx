@@ -16,6 +16,7 @@ import { Card, GhostButton, SectionLabel } from '../components.jsx';
 import { client } from '../supabase-client.js';
 
 const KINDS = { season: 'Season change', keep: 'Can I keep it?', catch: 'Featured catch', other: 'Other' };
+const PAGES = { reelintel: 'ReelIntel Page', harper: 'Harper Wells Page' };
 const CHANNELS = { facebook_instagram: 'Facebook + Instagram', facebook: 'Facebook', instagram: 'Instagram', email: 'Email', other: 'Other' };
 const STATUS = {
   draft:    { label: 'Needs your approval', color: T.warn },
@@ -27,10 +28,10 @@ const APPROVERS = ['robertb1023@me.com', 'robert@reelintel.ai'];
 
 const iso = (d) => d.toISOString().slice(0, 10);
 const dayLabel = (s) => new Date(s + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
-const blank = (date) => ({ post_date: date || iso(new Date()), channel: 'facebook_instagram', kind: 'other', title: '', body: '', link: '', image_url: '', image_note: '', notes: '' });
+const blank = (date) => ({ post_date: date || iso(new Date()), page: 'reelintel', channel: 'facebook_instagram', kind: 'other', title: '', body: '', link: '', image_url: '', image_note: '', notes: '' });
 
 // The fields the edit form can change.
-const EDITABLE = ['post_date', 'channel', 'kind', 'title', 'body', 'link', 'image_url', 'image_note', 'notes'];
+const EDITABLE = ['post_date', 'page', 'channel', 'kind', 'title', 'body', 'link', 'image_url', 'image_note', 'notes'];
 const norm = (v) => (v == null ? '' : String(v).trim() === '' ? '' : v);
 
 /* A post for the whole Gulf must not send readers to one state's page.
@@ -133,7 +134,7 @@ export default function ContentCalendarTab() {
     setBusy(true); setErr('');
     const c = client();
     const now = {
-      post_date: edit.post_date, channel: edit.channel, kind: edit.kind, title: (edit.title || '').trim(),
+      post_date: edit.post_date, page: edit.page || 'reelintel', channel: edit.channel, kind: edit.kind, title: (edit.title || '').trim(),
       body: edit.body, link: edit.link?.trim() || null, image_url: edit.image_url || null,
       image_note: edit.image_note?.trim() || null, notes: edit.notes?.trim() || null,
     };
@@ -200,6 +201,10 @@ export default function ContentCalendarTab() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 12 }}>
               <label><span style={small}>Date it goes out</span>
                 <input type="date" style={field} value={edit.post_date} onChange={(e) => setEdit({ ...edit, post_date: e.target.value })} /></label>
+              <label><span style={small}>Which Page</span>
+                <select style={field} value={edit.page || 'reelintel'} onChange={(e) => setEdit({ ...edit, page: e.target.value })}>
+                  {Object.entries(PAGES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select></label>
               <label><span style={small}>Where</span>
                 <select style={field} value={edit.channel} onChange={(e) => setEdit({ ...edit, channel: e.target.value })}>
                   {Object.entries(CHANNELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -286,7 +291,7 @@ export default function ContentCalendarTab() {
                         outline: r.id === openId ? `1.5px solid ${T.brass}` : 'none',
                         overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflowWrap: 'anywhere',
                       }}>
-                      {r.title || KINDS[r.kind] || 'Post'}
+                      {r.page === 'harper' ? 'Harper: ' : ''}{r.title || KINDS[r.kind] || 'Post'}
                     </div>
                   );
                 })}
@@ -314,7 +319,7 @@ export default function ContentCalendarTab() {
               <div style={{ color: st.color, fontWeight: 700, fontSize: 14 }}>{st.label}</div>
             </div>
             <div style={{ color: T.inkMute, fontSize: 14, marginTop: 2 }}>
-              {CHANNELS[r.channel] || r.channel} · {KINDS[r.kind] || r.kind}{r.title ? ` · ${r.title}` : ''}{r.created_by ? ` · added by ${r.created_by}` : ' · drafted by Claude'}
+              <b style={{ color: r.page === 'harper' ? T.warn : T.brass }}>{PAGES[r.page] || PAGES.reelintel}</b> · {CHANNELS[r.channel] || r.channel} · {KINDS[r.kind] || r.kind}{r.title ? ` · ${r.title}` : ''}{r.created_by ? ` · added by ${r.created_by}` : ' · drafted by Claude'}
             </div>
             <div style={{ whiteSpace: 'pre-wrap', color: T.ink, fontSize: 16, lineHeight: 1.5, marginTop: 12, padding: 12, background: T.oceanDeep, borderRadius: 8, overflowWrap: 'anywhere' }}>{r.body}</div>
             {r.image_url && <img src={r.image_url} alt="" style={{ display: 'block', maxWidth: '100%', maxHeight: 360, borderRadius: 8, marginTop: 10, border: `1px solid ${T.cardEdge}` }} />}
