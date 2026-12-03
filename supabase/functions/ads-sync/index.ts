@@ -59,8 +59,12 @@ Deno.serve(async (req: Request) => {
       const camps = await all(`${acc}/campaigns`, { access_token: token, limit: '200',
         fields: 'id,name,effective_status,objective,start_time,stop_time,daily_budget,lifetime_budget' });
       const ads = await all(`${acc}/ads`, { access_token: token, limit: '300',
-        fields: 'campaign_id,creative{actor_id,effective_object_story_id,object_story_spec}' });
+        fields: 'campaign_id,effective_status,creative{actor_id,effective_object_story_id,object_story_spec}' });
       const ours = new Set<string>();
+      // A campaign Meta calls ACTIVE can still be delivering nothing: on
+      // 2026-12-03 a wahoo boost stayed "active" after Rob deleted its post.
+      const delivering = new Set<string>();
+      for (const a of ads) if (a.effective_status === 'ACTIVE') delivering.add(a.campaign_id);
       for (const a of ads) {
         const c = a.creative || {};
         const page = c.actor_id || c.object_story_spec?.page_id || String(c.effective_object_story_id || '').split('_')[0];
@@ -76,7 +80,9 @@ Deno.serve(async (req: Request) => {
       for (const c of keep) {
         const l: any = L.get(c.id) || {}, w: any = W.get(c.id) || {};
         rows.push({
-          id: c.id, ad_account: acc.replace('act_', ''), name: c.name, status: c.effective_status, objective: c.objective,
+          id: c.id, ad_account: acc.replace('act_', ''), name: c.name, objective: c.objective,
+          status: c.stop_time && Date.parse(c.stop_time) < Date.now() ? 'ENDED'
+            : c.effective_status === 'ACTIVE' && !delivering.has(c.id) ? 'NOT_DELIVERING' : c.effective_status,
           start_time: c.start_time || null, stop_time: c.stop_time || null,
           daily_budget: c.daily_budget ? Number(c.daily_budget) / 100 : null,
           lifetime_budget: c.lifetime_budget ? Number(c.lifetime_budget) / 100 : null,

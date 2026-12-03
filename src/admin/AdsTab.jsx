@@ -22,6 +22,8 @@ const STATUS = {
   IN_PROCESS: { label: 'In review', color: T.warn },
   WITH_ISSUES: { label: 'Has issues', color: T.closed },
   ARCHIVED: { label: 'Ended', color: T.inkMute },
+  ENDED: { label: 'Ended', color: T.inkMute },
+  NOT_DELIVERING: { label: 'Not delivering', color: T.warn },
 };
 const cleanName = (n) => String(n || '').replace(/^Post:\s*"?/, '').replace(/"$/, '');
 
