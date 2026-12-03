@@ -26,7 +26,11 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 const GRAPH = 'https://graph.facebook.com/v26.0';
-const PAGE_ID = '1205589299312394';          // the ReelIntel Facebook Page
+// Which Facebook Page a calendar post goes to (marketing_posts.page).
+const PAGES: Record<string, string> = {
+  reelintel: '1205589299312394',   // the ReelIntel Page
+  harper: '61596929321568',        // Harper Wells, public figure Page (2026-12-03)
+};
 const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { 'Content-Type': 'application/json' } });
 const coastDay = () => {
@@ -53,33 +57,36 @@ Deno.serve(async (req: Request) => {
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     { auth: { persistSession: false } });
 
-  // ---- the Page's key: saved, or fetched once with Rob's key and saved
-  let pageToken = '';
-  const { data: saved } = await db.from('meta_tokens').select('token').eq('name', 'page').maybeSingle();
-  if (saved?.token) pageToken = saved.token;
-  if (!pageToken) {
+  // ---- each Page's own key: saved, or fetched once with Rob's key and saved
+  const tokens: Record<string, string> = {};
+  const tokenFor = async (page: string): Promise<string> => {
+    if (tokens[page]) return tokens[page];
+    const name = page === 'reelintel' ? 'page' : `page:${page}`;
+    const { data: saved } = await db.from('meta_tokens').select('token').eq('name', name).maybeSingle();
+    if (saved?.token) return (tokens[page] = saved.token);
     const user = Deno.env.get('META_USER_TOKEN') || '';
-    if (!user) return json({ error: 'META_USER_TOKEN is not set' }, 500);
+    if (!user) throw new Error('META_USER_TOKEN is not set');
+    const id = PAGES[page];
+    let found: any = null;
     try {
-      const acc = await graph('me/accounts', { fields: 'id,name,access_token', access_token: user });
-      let page = (acc.data || []).find((p: any) => p.id === PAGE_ID);
-      // A Page Rob reaches through the business portfolio may not be listed
-      // under his own Pages; ask for it by its ID instead.
-      if (!page?.access_token) {
-        try { page = await graph(PAGE_ID, { fields: 'id,name,access_token', access_token: user }); } catch (e) {
-          return json({ error: `the key cannot reach the ReelIntel Page: ${(e as Error).message}`, listed: (acc.data || []).map((p: any) => p.name) }, 500);
-        }
-      }
-      if (!page?.access_token) return json({ error: 'the key does not manage the ReelIntel Page', listed: (acc.data || []).map((p: any) => p.name) }, 500);
-      pageToken = page.access_token;
-      await db.from('meta_tokens').upsert({ name: 'page', token: pageToken, updated_at: new Date().toISOString() });
-    } catch (e) {
-      return json({ error: `could not get the Page key: ${(e as Error).message}` }, 500);
+      const acc = await graph('me/accounts', { fields: 'id,name,access_token', access_token: user, limit: '100' });
+      found = (acc.data || []).find((p: any) => p.id === id);
+    } catch { /* fall through to asking for the Page by ID */ }
+    if (!found?.access_token) found = await graph(id, { fields: 'id,name,access_token', access_token: user });
+    if (!found?.access_token) throw new Error(`the key cannot post to the ${page} Page`);
+    await db.from('meta_tokens').upsert({ name, token: found.access_token, updated_at: new Date().toISOString() });
+    return (tokens[page] = found.access_token);
+  };
+  if (body.check_pages) {
+    const out: Record<string, string> = {};
+    for (const page of Object.keys(PAGES)) {
+      try { await tokenFor(page); out[page] = 'ok'; } catch (e) { out[page] = (e as Error).message; }
     }
+    return json({ ok: true, pages: out });
   }
 
   // ---- what is due
-  let q = db.from('marketing_posts').select('id, post_date, channel, body, image_url, title')
+  let q = db.from('marketing_posts').select('id, post_date, channel, body, image_url, title, page')
     .eq('status', 'approved').in('channel', ['facebook_instagram', 'facebook']);
   q = body.post_id ? q.eq('id', String(body.post_id)) : q.lte('post_date', coastDay());
   const { data: due, error } = await q.order('post_date');
@@ -89,6 +96,9 @@ Deno.serve(async (req: Request) => {
   const results = [];
   for (const p of due || []) {
     try {
+      const page = PAGES[p.page] ? p.page : 'reelintel';
+      const pageToken = await tokenFor(page);
+      const PAGE_ID = PAGES[page];
       const r = p.image_url
         ? await graph(`${PAGE_ID}/photos`, { url: p.image_url, caption: p.body, access_token: pageToken }, 'POST')
         : await graph(`${PAGE_ID}/feed`, { message: p.body, access_token: pageToken }, 'POST');
@@ -97,7 +107,7 @@ Deno.serve(async (req: Request) => {
       // Only an approved row becomes posted; a second run finds nothing to do.
       await db.from('marketing_posts').update({ status: 'posted', posted_url: url })
         .eq('id', p.id).eq('status', 'approved');
-      results.push({ id: p.id, title: p.title, ok: true, url });
+      results.push({ id: p.id, title: p.title, page, ok: true, url });
     } catch (e) {
       results.push({ id: p.id, title: p.title, ok: false, error: (e as Error).message });
     }
