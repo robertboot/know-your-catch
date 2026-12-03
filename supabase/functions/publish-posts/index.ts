@@ -77,6 +77,19 @@ Deno.serve(async (req: Request) => {
     await db.from('meta_tokens').upsert({ name, token: found.access_token, updated_at: new Date().toISOString() });
     return (tokens[page] = found.access_token);
   };
+  // What Rob's key is actually allowed to touch, from Meta itself: which
+  // Pages it lists, and which objects each permission was granted for.
+  if (body.diagnose) {
+    const user = Deno.env.get('META_USER_TOKEN') || '';
+    const out: Record<string, unknown> = {};
+    try { out.accounts = ((await graph('me/accounts', { fields: 'id,name,tasks', access_token: user, limit: '100' })).data || []).map((p: any) => ({ id: p.id, name: p.name, tasks: p.tasks })); } catch (e) { out.accounts = (e as Error).message; }
+    try {
+      const d = (await graph('debug_token', { input_token: user, access_token: user })).data || {};
+      out.expires = d.expires_at; out.scopes = d.scopes;
+      out.granular = (d.granular_scopes || []).map((g: any) => ({ scope: g.scope, targets: g.target_ids || 'all' }));
+    } catch (e) { out.debug = (e as Error).message; }
+    return json(out);
+  }
   if (body.check_pages) {
     const out: Record<string, string> = {};
     for (const page of Object.keys(PAGES)) {
