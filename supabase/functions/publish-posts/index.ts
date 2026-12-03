@@ -29,7 +29,9 @@ const GRAPH = 'https://graph.facebook.com/v26.0';
 // Which Facebook Page a calendar post goes to (marketing_posts.page).
 const PAGES: Record<string, string> = {
   reelintel: '1205589299312394',   // the ReelIntel Page
-  harper: '61596929321568',        // Harper Wells, public figure Page (2026-12-03)
+  // The Page's API ID. The 61596929321568 in its web address is a
+  // different ID and the API refuses it (found 2026-12-03).
+  harper: '1475631928964377',      // Harper Wells, public figure Page (2026-12-03)
 };
 const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { 'Content-Type': 'application/json' } });
