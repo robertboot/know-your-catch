@@ -60,3 +60,7 @@ verify_jwt = false
 # The ocean maps for the whole area (Gulf incl. Mexico, Caribbean, Atlantic coast).
 [functions.refresh-ocean-wide]
 verify_jwt = false
+
+# Wakes Harper's webhook routine with an issue number.
+[functions.notify-harper]
+verify_jwt = false
