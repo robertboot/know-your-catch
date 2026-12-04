@@ -175,7 +175,8 @@ export const SPOT_LABELS = {
 export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = false,
                                  focusBreak = null, spotNumbers = null,
                                  highlightBreak = null, onPickSpot = null,
-                                 layersHost = null, beacon = null }) {
+                                 layersHost = null, beacon = null,
+                                 tripPoints = null, tripHome = null, onMapPick = null }) {
   const mapElRef = useRef(null);
   const mapRef = useRef(null);
   const overlayRef = useRef(null);
@@ -329,6 +330,47 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
       .addTo(map);
     return () => { m.remove(); };
   }, [beacon?.lat, beacon?.lon, beacon?.label]);
+
+  /* Trip plan (beta): the angler's waypoints, lettered A, B, C, joined
+     port -> A -> B -> ... -> port. Letters, not numbers, so they cannot be
+     mistaken for the numbered suggested spots. */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !tripPoints || !tripPoints.length) return undefined;
+    const g = L.layerGroup();
+    const path = [];
+    if (tripHome && Number.isFinite(tripHome.lat)) path.push([tripHome.lat, tripHome.lon]);
+    tripPoints.forEach((p) => path.push([p.lat, p.lon]));
+    if (tripHome && Number.isFinite(tripHome.lat)) path.push([tripHome.lat, tripHome.lon]);
+    if (path.length > 1) {
+      L.polyline(path, { color: '#ffffff', weight: 4, opacity: 0.55, interactive: false }).addTo(g);
+      L.polyline(path, { color: '#0b1220', weight: 2, dashArray: '6 6', interactive: false }).addTo(g);
+    }
+    tripPoints.forEach((p, i) => {
+      const letter = String.fromCharCode(65 + (i % 26));
+      L.marker([p.lat, p.lon], {
+        zIndexOffset: 900, keyboard: false,
+        icon: L.divIcon({ className: '', iconSize: [26, 26], iconAnchor: [13, 13],
+          html: `<div style="width:26px;height:26px;border-radius:6px;background:#ffffff;border:2px solid #0b1220;`
+            + `display:flex;align-items:center;justify-content:center;font:900 14px/1 system-ui,sans-serif;color:#0b1220;`
+            + `box-shadow:0 1px 4px rgba(0,0,0,.5)">${letter}</div>` }),
+      }).bindTooltip(`${letter}. ${String(p.name || '').replace(/</g, '&lt;')}`, { direction: 'top', offset: [0, -12] }).addTo(g);
+    });
+    g.addTo(map);
+    return () => { g.remove(); };
+  }, [tripPoints, tripHome?.lat, tripHome?.lon]);
+
+  /* Drop-a-waypoint mode: the next tap on the water hands its position up. */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !onMapPick) return undefined;
+    const el = map.getContainer();
+    const prev = el.style.cursor;
+    el.style.cursor = 'crosshair';
+    const h = (e) => onMapPick({ lat: e.latlng.lat, lon: e.latlng.lng });
+    map.on('click', h);
+    return () => { map.off('click', h); el.style.cursor = prev; };
+  }, [onMapPick]);
 
   /* Leaflet sizes itself once; a container that changes shape under it
      leaves the tiles half drawn until something nudges it. */

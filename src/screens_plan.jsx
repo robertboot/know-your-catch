@@ -22,6 +22,7 @@ import { homeWater, reachableSpots, compassPoint, MAX_RUN_NM,
          plainWhy, spotStats, spotRankColor, formatLatLon } from './home-water.js';
 import { GRADE_WATERS, GRADE_POINTS, gradeWater, tripDays, fetchDayGrades, readDayGrades } from './day-grades.js';
 import { fishabilityGrade, fishabilityColor } from './forecast-extras.js';
+import { tripBetaOn, readTrip, writeTrip, newPointId, tripLegs, exportGpx } from './trip-plan.js';
 
 const fmt = (n, d = 0) => (n == null ? '—' : Number(n).toFixed(d));
 
@@ -160,6 +161,138 @@ function PickerChip({ label, icon, options, value, onPick }) {
   );
 }
 
+/* Trip plan (BETA, ?beta=trip). Waypoints from suggested spots or dropped
+   on the map, the legs between them from the port, and a GPX file for the
+   plotter. See src/trip-plan.js. */
+function TripCard({ trip, setTrip, home, adding, setAdding, sz }) {
+  const [note, setNote] = useState('');
+  const letter = (i) => String.fromCharCode(65 + (i % 26));
+  const legs = useMemo(() => tripLegs(home, trip.points), [home, trip.points]);
+  const total = legs.reduce((a, l) => a + l.dist, 0);
+  const hours = trip.speedKt > 0 ? total / trip.speedKt : null;
+  const hm = (h) => (h == null ? '—' : `${Math.floor(h)}h ${String(Math.round((h % 1) * 60)).padStart(2, '0')}m`);
+  const set = (patch) => setTrip((t) => ({ ...t, ...patch }));
+  const setPoints = (fn) => setTrip((t) => ({ ...t, points: fn(t.points) }));
+  const move = (i, d) => setPoints((ps) => {
+    const j = i + d; if (j < 0 || j >= ps.length) return ps;
+    const out = ps.slice(); [out[i], out[j]] = [out[j], out[i]]; return out;
+  });
+  const copy = async (text, what) => {
+    try { await navigator.clipboard.writeText(text); setNote(`${what} copied`); }
+    catch { setNote('Could not copy — press and hold the text instead'); }
+    setTimeout(() => setNote(''), 2500);
+  };
+  const allText = trip.points.map((p, i) => `${letter(i)}. ${p.name}: ${formatLatLon(p.lat, p.lon)}`).join('\n');
+  const btn = (extra) => ({
+    padding: '9px 12px', borderRadius: 10, cursor: 'pointer', fontFamily: 'inherit',
+    fontSize: 13, fontWeight: 800, border: `1.5px solid ${T.cardEdge}`, background: T.parchmentDeep, color: T.ink, ...extra,
+  });
+  const small = { width: 30, height: 30, borderRadius: 8, border: `1px solid ${T.cardEdge}`, background: 'transparent',
+                  color: T.inkSoft, cursor: 'pointer', fontSize: 14, fontWeight: 900, fontFamily: 'inherit' };
+
+  return (
+    <Card style={{ padding: sz(14, 16, 18), borderRadius: 16, marginTop: 14 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <div style={{ ...sideHeading, marginBottom: 0, flex: '1 1 auto' }}>
+          Your trip <span style={{ color: T.warn, fontSize: 10.5, letterSpacing: 1 }}>BETA</span>
+        </div>
+        <button type="button" onClick={() => setAdding(!adding)}
+                style={btn(adding ? { borderColor: T.warn, color: T.warn } : { borderColor: T.brass, color: T.brass })}>
+          {adding ? 'Cancel' : '＋ Drop a waypoint'}
+        </button>
+      </div>
+      {adding && (
+        <div style={{ marginTop: 8, fontSize: 13, color: T.warn, fontWeight: 700 }}>
+          Tap the map where you want the waypoint.
+        </div>
+      )}
+      {!trip.points.length && !adding && (
+        <div style={{ marginTop: 8, fontSize: 13, color: T.inkMute, lineHeight: 1.5 }}>
+          Add suggested spots with "Add to trip", or drop your own waypoints on the map. You'll get the
+          coordinates for each one and a file to load on your chartplotter.
+        </div>
+      )}
+
+      {trip.points.map((p, i) => (
+        <div key={p.id} style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 10,
+                                 paddingTop: 10, borderTop: `1px solid ${T.cardEdge}` }}>
+          <span style={{ flex: '0 0 auto', width: 26, height: 26, borderRadius: 6, background: '#fff', color: '#0b1220',
+                         fontWeight: 900, fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{letter(i)}</span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <input value={p.name} maxLength={40} aria-label={`Name of waypoint ${letter(i)}`}
+                   onChange={(e) => { const v = e.target.value; setPoints((ps) => ps.map((x) => (x.id === p.id ? { ...x, name: v } : x))); }}
+                   style={{ width: '100%', boxSizing: 'border-box', background: 'transparent', border: 'none',
+                            borderBottom: `1px dashed ${T.cardEdge}`, color: T.ink, fontFamily: 'inherit',
+                            fontSize: 14.5, fontWeight: 800, padding: '2px 0' }} />
+            <button type="button" onClick={() => copy(formatLatLon(p.lat, p.lon), 'Coordinates')}
+                    title="Copy coordinates"
+                    style={{ background: 'none', border: 'none', padding: '3px 0 0', cursor: 'pointer', fontFamily: 'inherit',
+                             fontSize: 13, color: T.inkSoft, fontVariantNumeric: 'tabular-nums', textAlign: 'left' }}>
+              {formatLatLon(p.lat, p.lon)} <span style={{ color: T.brass, fontWeight: 800 }}>Copy</span>
+            </button>
+          </div>
+          <button type="button" aria-label="Move up" style={small} onClick={() => move(i, -1)}>↑</button>
+          <button type="button" aria-label="Move down" style={small} onClick={() => move(i, 1)}>↓</button>
+          <button type="button" aria-label="Remove" style={small}
+                  onClick={() => setPoints((ps) => ps.filter((x) => x.id !== p.id))}>✕</button>
+        </div>
+      ))}
+
+      {trip.points.length > 0 && (
+        <>
+          <div style={{ marginTop: 12, paddingTop: 10, borderTop: `1px solid ${T.cardEdge}` }}>
+            <div style={{ fontSize: 10.5, letterSpacing: 0.6, textTransform: 'uppercase', fontWeight: 800, color: T.inkMute }}>
+              The run
+            </div>
+            {legs.map((l, k) => (
+              <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13,
+                                    color: T.inkSoft, marginTop: 5, fontVariantNumeric: 'tabular-nums' }}>
+                <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {k === 0 ? 'Port' : letter(k - 1)} → {k === legs.length - 1 && k > trip.points.length - 1 ? 'Port' : letter(k)}
+                </span>
+                <span style={{ flex: '0 0 auto' }}>
+                  {l.dist.toFixed(1)} nm · {String(Math.round(l.brg) % 360).padStart(3, '0')}° {l.point}
+                  {trip.speedKt > 0 ? ` · ${hm(l.dist / trip.speedKt)}` : ''}
+                </span>
+              </div>
+            ))}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginTop: 8,
+                          fontSize: 14, fontWeight: 800, color: T.ink }}>
+              <span>Total {total.toFixed(1)} nm · {hm(hours)}</span>
+              <label style={{ fontSize: 12.5, color: T.inkMute, fontWeight: 700 }}>
+                at{' '}
+                <input type="number" min={5} max={70} value={trip.speedKt}
+                       onChange={(e) => set({ speedKt: Math.max(0, Number(e.target.value) || 0) })}
+                       style={{ width: 52, background: T.parchmentDeep, color: T.ink, border: `1px solid ${T.cardEdge}`,
+                                borderRadius: 6, padding: '3px 5px', fontFamily: 'inherit', fontSize: 13 }} /> kt
+              </label>
+            </div>
+            <div style={{ fontSize: 11.5, color: T.inkMute, marginTop: 4 }}>
+              Headings are true, straight-line, from {home.label}. Check your plotter for land and hazards.
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
+            <button type="button" style={btn({ background: T.brass, color: '#0b1220', borderColor: T.brass })}
+                    onClick={async () => { const r = await exportGpx(trip); if (r === 'downloaded') setNote('Saved trip file (.gpx)'); }}>
+              Export to plotter (.gpx)
+            </button>
+            <button type="button" style={btn()} onClick={() => copy(allText, 'All coordinates')}>Copy all coordinates</button>
+            <button type="button" style={btn({ color: T.inkMute })}
+                    onClick={() => { if (window.confirm('Clear every waypoint from this trip?')) setPoints(() => []); }}>
+              Clear
+            </button>
+          </div>
+          <div style={{ fontSize: 11.5, color: T.inkMute, marginTop: 8, lineHeight: 1.5 }}>
+            To load on your boat: save the .gpx file to an SD card or USB stick, put it in the chartplotter and
+            import waypoints/routes (Garmin, Simrad, Lowrance, B&amp;G and Raymarine all read .gpx).
+          </div>
+        </>
+      )}
+      {note && <div style={{ marginTop: 8, fontSize: 12.5, color: T.open, fontWeight: 700 }}>{note}</div>}
+    </Card>
+  );
+}
+
 /* A round arrow, sized for a thumb on a moving boat. */
 function PagerButton({ onClick, label, children }) {
   return (
@@ -192,6 +325,14 @@ export function PlanTripScreen({ state, tier = 'phone', onForecast = null }) {
   // the hot spots, instead of a panel opened over the water (Rob, 2026-12-02).
   const [layersHost, setLayersHost] = useState(null);
   const [dayIso, setDayIso] = useState(() => tripDays(1)[0].iso);
+  const beta = useMemo(() => tripBetaOn(), []);
+  const [trip, setTrip] = useState(readTrip);
+  const [adding, setAdding] = useState(false);
+  useEffect(() => { writeTrip(trip); }, [trip]);
+  const addPoint = (p) => setTrip((t) => ({ ...t, points: [...t.points, { id: newPointId(), ...p }] }));
+  const onMapPick = useMemo(() => (adding
+    ? (ll) => { addPoint({ ...ll, name: `Waypoint ${trip.points.length + 1}` }); setAdding(false); }
+    : null), [adding, trip.points.length]);
   const [waterId, setWaterId] = useState(() => (GRADE_POINTS[state?.jurisdiction] ? state.jurisdiction : 'fed_gulf'));
   const beacon = useMemo(() => { const w = gradeWater(waterId); return { lat: w.lat, lon: w.lon, label: w.name }; }, [waterId]);
 
@@ -300,9 +441,12 @@ export function PlanTripScreen({ state, tier = 'phone', onForecast = null }) {
         ? { flex: '1 1 0', minWidth: 0, borderRadius: 16, overflow: 'hidden',
             border: `1px solid ${T.cardEdge}` }
         : { marginTop: 2, marginLeft: -gutter, marginRight: -gutter }}>
+        <div id="plan-map" />
         <OceanMapsScreen isTablet={tier !== 'phone'} initialLayer={null} state={state}
                          embedded focusBreak={focus} spotNumbers={numbers}
                          layersHost={wide ? layersHost : null} beacon={beacon}
+                         tripPoints={beta ? trip.points : null} tripHome={beta ? home : null}
+                         onMapPick={beta ? onMapPick : null}
                          highlightBreak={shown[pick] ? breakKey(shown[pick]) : null}
                          onPickSpot={(k) => {
                            const i = shown.findIndex(x => breakKey(x) === k);
@@ -467,11 +611,31 @@ export function PlanTripScreen({ state, tier = 'phone', onForecast = null }) {
                 <div style={{ fontSize: 11, color: T.inkMute, marginTop: 3, lineHeight: 1.45 }}>
                   Middle of the area — start there and work the edge.
                 </div>
+                {beta && (() => {
+                  const inTrip = trip.points.some((p) => p.spotKey === key);
+                  return (
+                    <button type="button" disabled={inTrip}
+                            onClick={(e) => { e.stopPropagation(); addPoint({ lat: s.lat, lon: s.lon, spotKey: key,
+                              name: `Spot ${i + 1} ${SPOT_LABELS[s.kind] || ''}`.trim(), note: plainWhy(s) }); }}
+                            style={{ marginTop: 9, padding: '8px 12px', borderRadius: 10, cursor: inTrip ? 'default' : 'pointer',
+                                     fontFamily: 'inherit', fontSize: 13, fontWeight: 800,
+                                     border: `1.5px solid ${inTrip ? T.cardEdge : T.brass}`, background: 'transparent',
+                                     color: inTrip ? T.inkMute : T.brass }}>
+                      {inTrip ? '✓ In your trip' : '＋ Add to trip'}
+                    </button>
+                  );
+                })()}
               </div>
             )}
           </Card>
           );
         })}
+
+        {beta && (
+          <TripCard trip={trip} setTrip={setTrip} home={home} adding={adding}
+                    setAdding={(v) => { setAdding(v); if (v) document.getElementById('plan-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}
+                    sz={sz} />
+        )}
 
         {!openPanel && (
           <div style={{ fontSize: 12.5, color: T.inkMute, textAlign: 'center', paddingBottom: 6 }}>
