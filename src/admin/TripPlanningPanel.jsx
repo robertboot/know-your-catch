@@ -19,13 +19,13 @@ import { client, SUPABASE_URL, SUPABASE_ANON_KEY } from '../supabase-client.js';
 import { getLastSession } from '../auth.js';
 import { TRIP_MODES } from '../trip-modes.js';
 import { createSpeciesZoneLayer, SPECIES_ZONE_COLORS } from '../species-zone-layer.js';
-import { fishabilityHour, fishabilityGrade, fishabilityColor } from '../forecast-extras.js';
+import { fishabilityGrade, fishabilityColor } from '../forecast-extras.js';
 import { SNAPSHOT_BOUNDS, snapshotUrl } from '../ocean-snapshots.js';
 import { habitatScore } from '../species-habitat.js';
 import { speciesPhoto } from '../helpers.js';
 import { createCurrentFlowLayer } from '../current-flow.js';
-import { forecastModelsParam, mergeModelHourly } from '../forecast-models.js';
-import { SPECIES, JURISDICTIONS } from '../data.js';
+import { GRADE_POINTS, gradeWater, fetchDayGrades, tripDays } from '../day-grades.js';
+import { SPECIES } from '../data.js';
 import { BASEMAP_URL, BASEMAP_LABELS_URL, BASEMAP_ATTRIBUTION, BASEMAP_MAX_ZOOM, addBasinLabel } from '../basemap.js';
 
 const fmt = (n, d = 0) => (n == null ? '—' : Number(n).toFixed(d));
@@ -244,7 +244,7 @@ export default function TripPlanningPanel() {
   // is the trip you might still make, but the useful case is Thursday on a
   // Sunday evening — which is why the strip runs out to the end of the
   // marine forecast rather than stopping at tomorrow.
-  const [dayIso, setDayIso] = useState(() => new Date().toISOString().slice(0, 10));
+  const [dayIso, setDayIso] = useState(() => tripDays(1)[0].iso);
   const [cond, setCond] = useState(null);
   const [condErr, setCondErr] = useState('');
 
@@ -304,101 +304,23 @@ export default function TripPlanningPanel() {
   // origin). Offshore grading point per jurisdiction, ~30-60 nm out —
   // graded where the boat goes, not at the capitol building.
   const waters = useMemo(() => {
-    const PTS = {
-      al_state:     { lat: 29.8, lon: -87.9 },
-      ms_state:     { lat: 29.9, lon: -88.6 },
-      la_state:     { lat: 28.6, lon: -90.0 },
-      tx_state:     { lat: 27.8, lon: -96.4 },
-      fl_state:     { lat: 27.5, lon: -83.6 },
-      fl_atlantic:  { lat: 27.8, lon: -79.9 },
-      fed_gulf:     { lat: 27.5, lon: -88.5 },
-      fed_satlantic:{ lat: 28.5, lon: -79.5 },
-    };
     try {
       const st = JSON.parse(localStorage.getItem('kyc_app_state_v1') || 'null');
-      const jid = st?.jurisdiction;
-      const jur = JURISDICTIONS.find(j => j.id === jid);
-      if (jur && PTS[jid]) return { ...PTS[jid], name: jur.name };
+      if (st?.jurisdiction && GRADE_POINTS[st.jurisdiction]) return gradeWater(st.jurisdiction);
     } catch { /* fall through to central Gulf */ }
-    return { lat: 27.5, lon: -88.5, name: 'the central Gulf' };
+    return { ...gradeWater('fed_gulf'), name: 'the central Gulf' };
   }, []);
 
   useEffect(() => {
     let alive = true;
-    const { lat, lon } = waters;
-    (async () => {
-      setCondErr('');
-      try {
-        const wx = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`
-          + `&hourly=wind_speed_10m,wind_gusts_10m,weather_code`
-          + `&forecast_days=10&timezone=auto&wind_speed_unit=kn&cell_selection=sea`
-          // RRFS 3 km for the first ~84 hours, best_match for the rest of the ten days.
-          + forecastModelsParam(lat, lon);
-        const mr = `https://marine-api.open-meteo.com/v1/marine?latitude=${lat}&longitude=${lon}`
-          + `&hourly=wave_height,wave_period&forecast_days=10&timezone=auto&cell_selection=sea`;
-        const [a, b] = await Promise.all([fetch(wx), fetch(mr).catch(() => null)]);
-        if (!a.ok) throw new Error(`weather ${a.status}`);
-        const j = mergeModelHourly(await a.json());
-        const m = b && b.ok ? await b.json() : null;
-        if (!alive) return;
-        const times = j.hourly?.time || [];
-        const byDay = {};
-        for (let i = 0; i < times.length; i++) {
-          const d = times[i].slice(0, 10);
-          // Daylight hours only. A 3am gale does not stop a trip that
-          // leaves at seven, and averaging it in says the day is unfishable
-          // when it is not.
-          const hr = Number(times[i].slice(11, 13));
-          if (hr < 6 || hr > 18) continue;
-          (byDay[d] ||= []).push({
-            wind: j.hourly.wind_speed_10m?.[i],
-            gust: j.hourly.wind_gusts_10m?.[i],
-            weatherCode: j.hourly.weather_code?.[i],
-            waveFt: m?.hourly?.wave_height?.[i] != null ? m.hourly.wave_height[i] * 3.28084 : null,
-            periodS: m?.hourly?.wave_period?.[i] ?? null,
-          });
-        }
-        const out = {};
-        for (const [d, hrs] of Object.entries(byDay)) {
-          const avg = (k) => {
-            const v = hrs.map(h => h[k]).filter(x => x != null);
-            return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null;
-          };
-          const scores = hrs.map(fishabilityHour).filter(x => x != null);
-          out[d] = {
-            wind: avg('wind'),
-            gust: Math.max(...hrs.map(h => h.gust ?? 0)) || null,
-            waveFt: avg('waveFt'),
-            periodS: avg('periodS'),
-            // Worst-case weighted, same as the 6-hour blocks: a day with one
-            // ugly stretch is not the average of its hours.
-            score: scores.length
-              ? Math.round(0.6 * (scores.reduce((x, y) => x + y, 0) / scores.length)
-                           + 0.4 * Math.min(...scores))
-              : null,
-          };
-        }
-        setCond(out);
-      } catch (e) {
-        if (alive) { setCond(null); setCondErr(String(e?.message || e)); }
-      }
-    })();
+    setCondErr('');
+    fetchDayGrades(waters)
+      .then((out) => { if (alive) setCond(out); })
+      .catch((e) => { if (alive) { setCond(null); setCondErr(String(e?.message || e)); } });
     return () => { alive = false; };
   }, []);
 
-  const days = useMemo(() => {
-    const out = [];
-    const t0 = new Date(); t0.setHours(12, 0, 0, 0);
-    for (let i = 0; i < 10; i++) {
-      const d = new Date(t0.getTime() + i * 86400000);
-      out.push({
-        iso: d.toISOString().slice(0, 10),
-        label: i === 0 ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'short' }),
-        sub: d.toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' }),
-      });
-    }
-    return out;
-  }, []);
+  const days = useMemo(() => tripDays(), []);
 
   const today = cond?.[dayIso] || null;
   // How old the satellite will be on the day being planned. A break drifts

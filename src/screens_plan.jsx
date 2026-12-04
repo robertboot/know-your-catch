@@ -20,6 +20,98 @@ import { readMarineCache, writeMarineCache, describeAge } from './marine-cache.j
 import { homeWater, reachableSpots, compassPoint, MAX_RUN_NM,
          groupByBreak, spotStanding, spotAgeNote, breakKey,
          plainWhy, spotStats, spotRankColor, formatLatLon } from './home-water.js';
+import { GRADE_WATERS, GRADE_POINTS, gradeWater, tripDays, fetchDayGrades, readDayGrades } from './day-grades.js';
+import { fishabilityGrade, fishabilityColor } from './forecast-extras.js';
+
+const fmt = (n, d = 0) => (n == null ? '—' : Number(n).toFixed(d));
+
+/* "When are you going?" — ten days graded for one named water.
+   Back by Rob's request 2026-12-04 (dropped 2026-11-05 because a day grade
+   next to Home's this-hour grade looked like a disagreement; so the line
+   under it says exactly what is graded: daylight hours, offshore). Another
+   water can be checked, and when it is, the card says in so many words
+   that these are not your waters, with one tap back. */
+function DayStrip({ state, dayIso, onDay, sz }) {
+  const mine = GRADE_POINTS[state?.jurisdiction] ? state.jurisdiction : null;
+  const [waterId, setWaterId] = useState(mine || 'fed_gulf');
+  const water = gradeWater(waterId);
+  const [cond, setCond] = useState(() => readDayGrades(waterId)?.days || null);
+  const [err, setErr] = useState('');
+  const days = useMemo(() => tripDays(), []);
+
+  useEffect(() => {
+    let alive = true;
+    setErr('');
+    setCond(readDayGrades(waterId)?.days || null);
+    fetchDayGrades(water)
+      .then((out) => { if (alive) setCond(out); })
+      .catch((e) => { if (alive) setErr(String(e?.message || e)); });
+    return () => { alive = false; };
+  }, [waterId]);
+
+  const day = cond?.[dayIso] || null;
+  const other = mine && waterId !== mine;
+  return (
+    <Card style={{ padding: sz(14, 16, 18), borderRadius: 16, marginBottom: 14, minWidth: 0, overflow: 'visible' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <div style={{ ...sideHeading, marginBottom: 0, flex: '1 1 auto' }}>When are you going?</div>
+        <PickerChip icon="≋" label={water.name} value={waterId}
+                    options={GRADE_WATERS.map(w => ({ value: w.id, label: w.id === mine ? `${w.name} (your waters)` : w.name }))}
+                    onPick={setWaterId} />
+      </div>
+      <div style={{ fontSize: 12.5, color: other ? T.warn : T.inkMute, marginTop: 6, lineHeight: 1.45 }}>
+        {other ? (
+          <>Showing <b>{water.name}</b>, not your waters.{' '}
+            <button type="button" onClick={() => setWaterId(mine)} style={{
+              background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: 'inherit',
+              fontSize: 'inherit', color: T.brass, fontWeight: 800, textDecoration: 'underline',
+            }}>Back to {gradeWater(mine).name}</button></>
+        ) : (
+          <>Graded for <b style={{ color: T.ink }}>{water.name}</b>{mine ? ', your waters' : ''}: daylight hours, offshore.</>
+        )}
+      </div>
+      <div style={{
+        display: 'flex', gap: 6, marginTop: 10, paddingBottom: 6, width: '100%', minWidth: 0,
+        overflowX: 'auto', overflowY: 'hidden', WebkitOverflowScrolling: 'touch', scrollSnapType: 'x proximity',
+      }}>
+        {days.map((d) => {
+          const c = cond?.[d.iso];
+          const col = c?.score != null ? fishabilityColor(c.score) : T.cardEdge;
+          const on = dayIso === d.iso;
+          return (
+            <button key={d.iso} type="button" onClick={() => onDay(d.iso)} style={{
+              flex: '0 0 auto', minWidth: 64, padding: '8px 9px', borderRadius: 10, scrollSnapAlign: 'start',
+              cursor: 'pointer', textAlign: 'center', color: T.ink, fontFamily: 'inherit',
+              background: on ? T.parchmentDeep : 'transparent',
+              border: `1px solid ${on ? T.brass : T.cardEdge}`, borderBottom: `3px solid ${col}`,
+            }}>
+              <div style={{ fontSize: 12.5, fontWeight: 800 }}>{d.label}</div>
+              <div style={{ fontSize: 10.5, color: T.inkMute }}>{d.sub}</div>
+              <div style={{ fontSize: 14, fontWeight: 900, marginTop: 2, color: col }}>
+                {c?.score != null ? fishabilityGrade(c.score) : '—'}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+      {day && (
+        <div style={{ fontSize: 13, color: T.inkMute, marginTop: 6, lineHeight: 1.5 }}>
+          {fmt(day.wind)} kt{day.gust ? ` gusting ${fmt(day.gust)}` : ''}
+          {day.waveFt != null ? ` · ${fmt(day.waveFt, 1)} ft` : ''}
+          {day.periodS != null ? ` at ${fmt(day.periodS, 1)} s` : ''}
+          {day.score != null && day.score < 60 && (
+            <span style={{ color: T.closed, fontWeight: 800 }}> · too rough to be worth planning around</span>
+          )}
+        </div>
+      )}
+      {err && !cond && (
+        <div style={{ fontSize: 12.5, color: T.inkMute, marginTop: 6 }}>
+          No forecast right now (no signal?). The spots below still work.
+        </div>
+      )}
+    </Card>
+  );
+}
 
 /* A chip that opens a short list under itself. Used for the port and the
    range, which are the two things the whole page is computed from and
@@ -94,6 +186,7 @@ export function PlanTripScreen({ state, tier = 'phone' }) {
   // Where the map's layer switches go on a wide screen: the sidebar, above
   // the hot spots, instead of a panel opened over the water (Rob, 2026-12-02).
   const [layersHost, setLayersHost] = useState(null);
+  const [dayIso, setDayIso] = useState(() => tripDays(1)[0].iso);
 
   /* Plan from any saved spot, not only the starred one. An angler who
      keeps a boat in two places had to change the star in Settings to ask
@@ -143,9 +236,8 @@ export function PlanTripScreen({ state, tier = 'phone' }) {
   const ageNote = useMemo(() => {
     if (!spots?.length) return null;
     const observed = spots.reduce((a, s) => (a && a > s.observed_at ? a : s.observed_at), null);
-    const d = new Date(), p = (n) => String(n).padStart(2, '0');
-    return spotAgeNote(observed, `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, true);
-  }, [spots]);
+    return spotAgeNote(observed, dayIso, dayIso === tripDays(1)[0].iso);
+  }, [spots, dayIso]);
 
   /* One list, numbered once. The map is given the same numbers and the
      same colours, so "2" on the card and "2" on the water are the same
@@ -181,6 +273,8 @@ export function PlanTripScreen({ state, tier = 'phone' }) {
                     options={[50, 100, 150, 200].map(n => ({ value: n, label: `${n} nm` }))}
                     onPick={setRange} />
       </div>
+
+      <DayStrip state={state} dayIso={dayIso} onDay={setDayIso} sz={sz} />
 
       {/* The map, open. It is the answer on this page, not a destination
           off it — a button that only reveals something already loaded is a
