@@ -53,6 +53,13 @@ const Analytics           = __KYC_WEB__
 function pickRoot() {
   if (!__KYC_WEB__ || !MarketingLanding) return <App />;
   const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  // A beta or plan link sent to the front page belongs to the app, not
+  // the marketing page (Rob opened ?plan&beta=trip at / on 2026-12-04
+  // and got the landing page).
+  if (path === '/' && /(^|[?&])(beta|plan)(=|&|$)/.test(window.location.search)) {
+    window.location.replace(`/app${window.location.search}`);
+    return null;
+  }
   if (path === '/admin') {
     // Accept a tab in the hash (#/admin/weekly) so a refresh lands where
     // you were. Only rewrite when it is not an admin route at all —
