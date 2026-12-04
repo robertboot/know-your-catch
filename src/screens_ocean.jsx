@@ -31,6 +31,12 @@ import { DAYS_CACHE, homeWater, spotAgeNote, groupByBreak, breakKey, upcomingDay
 import { fishabilityHour, fishabilityGrade, fishabilityColor } from './forecast-extras.js';
 import { createSpeciesZoneLayer, SPECIES_ZONE_COLORS } from './species-zone-layer.js';
 
+/* The Species layer is switched off (Rob, 2026-12-04): it paints where a
+   fish's preferred temperature and depth are, from published ranges, and
+   has never been checked against a single catch. Off until it has been.
+   The code stays; this hides the switch. */
+const SPECIES_LAYER_ON = false;
+
 /* Which species the zones cover, from the one list the server writes
    against. Three on by default — the ones most Gulf crews troll for —
    because every species at once is a colour wash, not a map. */
@@ -1217,7 +1223,7 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
           {overlayChip(showSpots, 'Suggested spots', () => toggleOverlay(setShowSpots))}
           {overlayChip(showCatches, 'My catches', () => toggleOverlay(setShowCatches))}
           {overlayChip(showCurrent, 'Current', () => toggleOverlay(setShowCurrent))}
-          {overlayChip(showSpecies, 'Species', () => toggleOverlay(setShowSpecies))}
+          {SPECIES_LAYER_ON && overlayChip(showSpecies, 'Species', () => toggleOverlay(setShowSpecies))}
           {active === 'sst' && !dateISO && overlayChip(showBreaks, 'Temp breaks', () => toggleOverlay(setShowBreaks))}
         </div>
         {showSpecies && (
@@ -1301,7 +1307,7 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
             {overlayChip(showSpots, 'Suggested spots', () => toggleOverlay(setShowSpots))}
             {overlayChip(showCatches, 'My catches', () => toggleOverlay(setShowCatches))}
             {overlayChip(showCurrent, 'Current', () => toggleOverlay(setShowCurrent))}
-            {overlayChip(showSpecies, 'Species', () => toggleOverlay(setShowSpecies))}
+            {SPECIES_LAYER_ON && overlayChip(showSpecies, 'Species', () => toggleOverlay(setShowSpecies))}
             {active === 'sst' && !dateISO && overlayChip(showBreaks, 'Temp breaks', () => toggleOverlay(setShowBreaks))}
           </div>
             {/* Which species, directly under the switch that turns them on.
