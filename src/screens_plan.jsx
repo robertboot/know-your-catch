@@ -475,6 +475,22 @@ export function PlanTripScreen({ state, tier = 'phone' }) {
         {/* Under the card it qualifies, not above the section. At the top
             it was the first thing read about water the angler had not been
             shown yet; here it reads as the footnote it is. */}
+        {/* What goes into a suggested spot, in words, no weights (Rob,
+            2026-12-04). Must match find-hotspots' scoring: temperature
+            break required, colour / bottom / current corroborate. */}
+        {spots != null && (
+          <div style={{ marginTop: 12, padding: '10px 12px', borderRadius: 12,
+                        border: `1px solid ${T.cardEdge}`, fontSize: 12.5, color: T.inkMute, lineHeight: 1.55 }}>
+            <div style={{ fontSize: 10.5, letterSpacing: 0.6, textTransform: 'uppercase', fontWeight: 800,
+                          color: T.inkSoft, marginBottom: 4 }}>How spots are picked</div>
+            Every spot starts with a <b style={{ color: T.ink }}>sea temperature break</b>, then is weighed on
+            {' '}<b style={{ color: T.ink }}>water colour changes</b> (chlorophyll),
+            {' '}<b style={{ color: T.ink }}>bottom drop-offs and ledges</b>, and
+            {' '}<b style={{ color: T.ink }}>current</b>. A temperature break is only shown when one of
+            those backs it up, so cloud edges and satellite seams don't show up as spots.
+          </div>
+        )}
+
         {ageNote && openPanel && shown.length > 0 && (
           <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginTop: 10,
                         fontSize: 12, color: T.inkMute, lineHeight: 1.5 }}>
