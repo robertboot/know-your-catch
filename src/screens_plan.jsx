@@ -484,7 +484,7 @@ export function PlanTripScreen({ state, tier = 'phone' }) {
             <div style={{ fontSize: 10.5, letterSpacing: 0.6, textTransform: 'uppercase', fontWeight: 800,
                           color: T.inkSoft, marginBottom: 4 }}>How spots are picked</div>
             Every spot starts with a <b style={{ color: T.ink }}>sea temperature break</b>, then is weighed on
-            {' '}<b style={{ color: T.ink }}>water colour changes</b> (chlorophyll),
+            {' '}<b style={{ color: T.ink }}>water color changes</b> (chlorophyll),
             {' '}<b style={{ color: T.ink }}>bottom drop-offs and ledges</b>, and
             {' '}<b style={{ color: T.ink }}>current</b>. A temperature break is only shown when one of
             those backs it up, so cloud edges and satellite seams don't show up as spots.
