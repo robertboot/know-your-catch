@@ -3105,7 +3105,7 @@ function PBSpotlightCard({ state, onPBs, onView, isTablet }) {
   );
 }
 
-export function WeatherForecastScreen({ jurisdiction, state, update, onOceanMaps }) {
+export function WeatherForecastScreen({ jurisdiction, state, update, onOceanMaps, at = null }) {
   const { size } = useScreenSize();
   const isTablet = size !== 'phone';
   // dc3809e converted several hero-card sizes to sz(...) but never defined
@@ -3277,6 +3277,14 @@ export function WeatherForecastScreen({ jurisdiction, state, update, onOceanMaps
     resolvedRef.current = true;
     let alive = true;
     (async () => {
+      // Opened from Plan your trip's "When are you going?": show the same
+      // buoy point the day grades were read at, not the phone's location.
+      if (at && Number.isFinite(at.lat) && Number.isFinite(at.lon)) {
+        setCoords({ lat: at.lat, lon: at.lon });
+        setLocLabel(at.label || 'Planned water');
+        setSelectedSpotId('plan');
+        return;
+      }
       // Default to the STARRED fishing spot so the forecast opens on the
       // same "home water" the Home card scores — no location mismatch.
       const starred = (state?.fishingSpots || []).find(s => s.starred);

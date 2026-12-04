@@ -31,7 +31,7 @@ const fmt = (n, d = 0) => (n == null ? '—' : Number(n).toFixed(d));
    under it says exactly what is graded: daylight hours, offshore). Another
    water can be checked, and when it is, the card says in so many words
    that these are not your waters, with one tap back. */
-function DayStrip({ state, dayIso, onDay, sz, waterId, setWaterId }) {
+function DayStrip({ state, dayIso, onDay, sz, waterId, setWaterId, onForecast }) {
   const mine = GRADE_POINTS[state?.jurisdiction] ? state.jurisdiction : null;
   const water = gradeWater(waterId);
   const [cond, setCond] = useState(() => readDayGrades(waterId)?.days || null);
@@ -66,7 +66,7 @@ function DayStrip({ state, dayIso, onDay, sz, waterId, setWaterId }) {
               fontSize: 'inherit', color: T.brass, fontWeight: 800, textDecoration: 'underline',
             }}>Back to {gradeWater(mine).name}</button></>
         ) : (
-          <>Graded for <b style={{ color: T.ink }}>{water.name}</b>{mine ? ', your waters' : ''}: daylight hours, at the <span style={{ color: T.warn }}>◉</span> beacon on the map.</>
+          <>Graded for <b style={{ color: T.ink }}>{water.name}</b>{mine ? ', your waters' : ''}: daylight hours, at the buoy on the map.</>
         )}
       </div>
       <div style={{
@@ -102,6 +102,12 @@ function DayStrip({ state, dayIso, onDay, sz, waterId, setWaterId }) {
             <span style={{ color: T.closed, fontWeight: 800 }}> · too rough to be worth planning around</span>
           )}
         </div>
+      )}
+      {onForecast && (
+        <button type="button" onClick={onForecast} style={{
+          marginTop: 8, padding: 0, background: 'none', border: 'none', cursor: 'pointer',
+          fontFamily: 'inherit', fontSize: 13.5, fontWeight: 800, color: T.brass,
+        }}>View the detailed forecast ›</button>
       )}
       {err && !cond && (
         <div style={{ fontSize: 12.5, color: T.inkMute, marginTop: 6 }}>
@@ -174,7 +180,7 @@ const sideHeading = {
   textTransform: 'uppercase', marginBottom: 12,
 };
 
-export function PlanTripScreen({ state, tier = 'phone' }) {
+export function PlanTripScreen({ state, tier = 'phone', onForecast = null }) {
   const [spots, setSpots] = useState(null);
   const [spotsAge, setSpotsAge] = useState(null);
   const [focus, setFocus] = useState(null);   // which break the map should zoom to
@@ -275,7 +281,8 @@ export function PlanTripScreen({ state, tier = 'phone' }) {
                     onPick={setRange} />
       </div>
 
-      <DayStrip state={state} dayIso={dayIso} onDay={setDayIso} sz={sz} waterId={waterId} setWaterId={setWaterId} />
+      <DayStrip state={state} dayIso={dayIso} onDay={setDayIso} sz={sz} waterId={waterId} setWaterId={setWaterId}
+                onForecast={onForecast ? () => onForecast({ lat: beacon.lat, lon: beacon.lon, label: `${beacon.label} (buoy)` }) : null} />
 
       {/* The map, open. It is the answer on this page, not a destination
           off it — a button that only reveals something already loaded is a

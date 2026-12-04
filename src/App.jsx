@@ -921,7 +921,7 @@ export default function App() {
     case 'plan':
       body = (
         <Suspense fallback={<div style={{ padding: 40, textAlign: 'center', color: T.inkMute }}>Loading…</div>}>
-          <PlanTripScreen state={state} tier={size} />
+          <PlanTripScreen state={state} tier={size} onForecast={(at) => push({ name: 'forecast', at })} />
         </Suspense>
       );
       break;
@@ -1181,7 +1181,7 @@ export default function App() {
       body = <RegulationAlertsScreen state={state} jurisdiction={jurisdiction} onPick={(id) => push({ name: 'regulation', id })} onEditFavorites={() => setShowFavorites(true)} />;
       break;
     case 'forecast':
-      body = <WeatherForecastScreen jurisdiction={jurisdiction} state={state} update={update} onOceanMaps={(layer) => push({ name: 'oceanmaps', layer })} />;
+      body = <WeatherForecastScreen jurisdiction={jurisdiction} state={state} update={update} at={screen.at || null} onOceanMaps={(layer) => push({ name: 'oceanmaps', layer })} />;
       break;
     case 'oceanmaps':
       body = <OceanMapsScreen isTablet={size === 'tablet' || size === 'tablet-landscape'} initialLayer={screen.layer} state={state} />;
