@@ -17,6 +17,16 @@ import { client } from '../supabase-client.js';
 
 const KINDS = { season: 'Season change', keep: 'Can I keep it?', catch: 'Featured catch', other: 'Other' };
 const PAGES = { reelintel: 'ReelIntel Page', harper: 'Harper Wells Page' };
+/* Which Page a post goes to, shown as the chip's fill. The left stripe is
+   the status. Harper's colour is one no status uses: on 2026-12-04 her
+   posts read as "yellow" only because they were all awaiting approval,
+   and Rob could not tell the two Pages apart. */
+const PAGE_LOOK = {
+  reelintel: { color: T.brass, fill: 'rgba(25,212,242,0.14)', tag: 'ReelIntel' },
+  harper:    { color: '#E879F9', fill: 'rgba(232,121,249,0.22)', tag: 'Harper' },
+};
+const pageLook = (r) => PAGE_LOOK[r.page] || PAGE_LOOK.reelintel;
+const when = (ts) => ts ? new Date(ts).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Chicago' }) + ' Central' : '';
 const CHANNELS = { facebook_instagram: 'Facebook + Instagram', facebook: 'Facebook', instagram: 'Instagram', email: 'Email', other: 'Other' };
 const STATUS = {
   draft:    { label: 'Needs your approval', color: T.warn },
@@ -287,11 +297,11 @@ export default function ContentCalendarTab() {
                       onClick={(e) => { e.stopPropagation(); setEdit(null); setErr(''); setOpenId(r.id === openId ? null : r.id); }}
                       style={{
                         marginTop: 3, padding: '3px 5px', borderRadius: 5, fontSize: 12, lineHeight: 1.25, fontWeight: 600,
-                        color: T.ink, background: 'rgba(255,255,255,0.06)', borderLeft: `3px solid ${st.color}`,
+                        color: T.ink, background: pageLook(r).fill, borderLeft: `3px solid ${st.color}`,
                         outline: r.id === openId ? `1.5px solid ${T.brass}` : 'none',
                         overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflowWrap: 'anywhere',
                       }}>
-                      {r.page === 'harper' ? 'Harper: ' : ''}{r.title || KINDS[r.kind] || 'Post'}
+                      <span style={{ color: pageLook(r).color, fontWeight: 800 }}>{pageLook(r).tag}: </span>{r.title || KINDS[r.kind] || 'Post'}
                     </div>
                   );
                 })}
@@ -301,7 +311,12 @@ export default function ContentCalendarTab() {
         </div>
         <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 10, fontSize: 13, color: T.inkMute }}>
           {Object.entries(STATUS).map(([k, v]) => (
-            <span key={k}><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: v.color, marginRight: 5 }} />{v.label}</span>
+            <span key={k}><span style={{ display: 'inline-block', width: 3, height: 12, background: v.color, marginRight: 6, verticalAlign: 'middle' }} />{v.label}</span>
+          ))}
+        </div>
+        <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 6, fontSize: 13, color: T.inkMute }}>
+          {Object.entries(PAGE_LOOK).map(([k, v]) => (
+            <span key={k}><span style={{ display: 'inline-block', width: 14, height: 12, borderRadius: 3, background: v.fill, border: `1px solid ${v.color}`, marginRight: 6, verticalAlign: 'middle' }} />{PAGES[k]}</span>
           ))}
         </div>
       </Card>
@@ -319,14 +334,16 @@ export default function ContentCalendarTab() {
               <div style={{ color: st.color, fontWeight: 700, fontSize: 14 }}>{st.label}</div>
             </div>
             <div style={{ color: T.inkMute, fontSize: 14, marginTop: 2 }}>
-              <b style={{ color: r.page === 'harper' ? T.warn : T.brass }}>{PAGES[r.page] || PAGES.reelintel}</b> · {CHANNELS[r.channel] || r.channel} · {KINDS[r.kind] || r.kind}{r.title ? ` · ${r.title}` : ''}{r.created_by ? ` · added by ${r.created_by}` : ' · drafted by Claude'}
+              <b style={{ color: pageLook(r).color }}>{PAGES[r.page] || PAGES.reelintel}</b> · {CHANNELS[r.channel] || r.channel} · {KINDS[r.kind] || r.kind}{r.title ? ` · ${r.title}` : ''}{r.created_by ? ` · added by ${r.created_by}` : ' · drafted by Claude'}
             </div>
             <div style={{ whiteSpace: 'pre-wrap', color: T.ink, fontSize: 16, lineHeight: 1.5, marginTop: 12, padding: 12, background: T.oceanDeep, borderRadius: 8, overflowWrap: 'anywhere' }}>{r.body}</div>
             {r.image_url && <img src={r.image_url} alt="" style={{ display: 'block', maxWidth: '100%', maxHeight: 360, borderRadius: 8, marginTop: 10, border: `1px solid ${T.cardEdge}` }} />}
             {r.link && <div style={{ fontSize: 14, marginTop: 8, overflowWrap: 'anywhere' }}><span style={{ color: T.inkMute }}>Link: </span><a href={r.link} target="_blank" rel="noreferrer" style={{ color: T.brass }}>{r.link}</a></div>}
             {r.image_note && <div style={{ fontSize: 14, marginTop: 4, color: T.inkMute }}>Graphic note: {r.image_note}</div>}
             {r.notes && <div style={{ fontSize: 14, marginTop: 4, color: T.inkMute }}>Notes: {r.notes}</div>}
-            {r.status === 'approved' && <div style={{ fontSize: 13, marginTop: 6, color: T.inkMute }}>Approved by {r.approved_by || '—'}</div>}
+            {(r.status === 'approved' || r.status === 'posted') && r.approved_by && <div style={{ fontSize: 13, marginTop: 6, color: T.inkMute }}>Approved by {r.approved_by}{r.approved_at ? ` on ${when(r.approved_at)}` : ''}</div>}
+            {r.status === 'approved' && <div style={{ fontSize: 13, marginTop: 2, color: T.inkMute }}>Posts automatically {dayLabel(r.post_date)} at 8:03 AM Central</div>}
+            {r.posted_at && <div style={{ fontSize: 13, marginTop: 2, color: T.inkMute }}>Posted {when(r.posted_at)}</div>}
             {r.posted_url && <div style={{ fontSize: 14, marginTop: 4 }}><a href={r.posted_url} target="_blank" rel="noreferrer" style={{ color: T.brass }}>See the post</a></div>}
             {oneStateLinkProblem(r) && r.status !== 'posted' && (
               <div style={{ marginTop: 10, padding: 10, borderRadius: 8, border: `1px solid ${T.closed}`, color: T.closed, fontSize: 14 }}>{oneStateLinkProblem(r)}</div>
