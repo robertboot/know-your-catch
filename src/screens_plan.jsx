@@ -31,9 +31,8 @@ const fmt = (n, d = 0) => (n == null ? '—' : Number(n).toFixed(d));
    under it says exactly what is graded: daylight hours, offshore). Another
    water can be checked, and when it is, the card says in so many words
    that these are not your waters, with one tap back. */
-function DayStrip({ state, dayIso, onDay, sz }) {
+function DayStrip({ state, dayIso, onDay, sz, waterId, setWaterId }) {
   const mine = GRADE_POINTS[state?.jurisdiction] ? state.jurisdiction : null;
-  const [waterId, setWaterId] = useState(mine || 'fed_gulf');
   const water = gradeWater(waterId);
   const [cond, setCond] = useState(() => readDayGrades(waterId)?.days || null);
   const [err, setErr] = useState('');
@@ -67,7 +66,7 @@ function DayStrip({ state, dayIso, onDay, sz }) {
               fontSize: 'inherit', color: T.brass, fontWeight: 800, textDecoration: 'underline',
             }}>Back to {gradeWater(mine).name}</button></>
         ) : (
-          <>Graded for <b style={{ color: T.ink }}>{water.name}</b>{mine ? ', your waters' : ''}: daylight hours, offshore.</>
+          <>Graded for <b style={{ color: T.ink }}>{water.name}</b>{mine ? ', your waters' : ''}: daylight hours, at the <span style={{ color: T.warn }}>◉</span> beacon on the map.</>
         )}
       </div>
       <div style={{
@@ -187,6 +186,8 @@ export function PlanTripScreen({ state, tier = 'phone' }) {
   // the hot spots, instead of a panel opened over the water (Rob, 2026-12-02).
   const [layersHost, setLayersHost] = useState(null);
   const [dayIso, setDayIso] = useState(() => tripDays(1)[0].iso);
+  const [waterId, setWaterId] = useState(() => (GRADE_POINTS[state?.jurisdiction] ? state.jurisdiction : 'fed_gulf'));
+  const beacon = useMemo(() => { const w = gradeWater(waterId); return { lat: w.lat, lon: w.lon, label: w.name }; }, [waterId]);
 
   /* Plan from any saved spot, not only the starred one. An angler who
      keeps a boat in two places had to change the star in Settings to ask
@@ -274,7 +275,7 @@ export function PlanTripScreen({ state, tier = 'phone' }) {
                     onPick={setRange} />
       </div>
 
-      <DayStrip state={state} dayIso={dayIso} onDay={setDayIso} sz={sz} />
+      <DayStrip state={state} dayIso={dayIso} onDay={setDayIso} sz={sz} waterId={waterId} setWaterId={setWaterId} />
 
       {/* The map, open. It is the answer on this page, not a destination
           off it — a button that only reveals something already loaded is a
@@ -294,7 +295,7 @@ export function PlanTripScreen({ state, tier = 'phone' }) {
         : { marginTop: 2, marginLeft: -gutter, marginRight: -gutter }}>
         <OceanMapsScreen isTablet={tier !== 'phone'} initialLayer={null} state={state}
                          embedded focusBreak={focus} spotNumbers={numbers}
-                         layersHost={wide ? layersHost : null}
+                         layersHost={wide ? layersHost : null} beacon={beacon}
                          highlightBreak={shown[pick] ? breakKey(shown[pick]) : null}
                          onPickSpot={(k) => {
                            const i = shown.findIndex(x => breakKey(x) === k);

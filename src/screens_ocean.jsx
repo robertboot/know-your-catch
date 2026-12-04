@@ -169,7 +169,7 @@ export const SPOT_LABELS = {
 export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = false,
                                  focusBreak = null, spotNumbers = null,
                                  highlightBreak = null, onPickSpot = null,
-                                 layersHost = null }) {
+                                 layersHost = null, beacon = null }) {
   const mapElRef = useRef(null);
   const mapRef = useRef(null);
   const overlayRef = useRef(null);
@@ -219,6 +219,12 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
      switches are for. Only one panel is open at a time, and only when
      asked for. */
   const followedRef = useRef(undefined);      // which break the map last moved to
+  /* What the map last zoomed to fit. The spots redraw whenever anything
+     upstream re-renders (a background sync, a fresh satellite pass) and
+     each redraw used to fit the view again, so a map Rob had zoomed into
+     sprang back out every few minutes (2026-12-04). It now moves only when
+     the areas listed, or the one picked, actually change. */
+  const fittedRef = useRef('');
   /* Fetched-once flags, as refs rather than state.
      The effects below guarded on their own state — `if (currentCells)
      return` — with that state in the dependency list. So painting the
@@ -289,6 +295,31 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
     setTimeout(() => map.invalidateSize(), 200);
     return () => { map.remove(); mapRef.current = null; };
   }, []);
+
+  /* Where the day grades are read from (Plan your trip's "When are you
+     going?"), as a pulsing beacon, so the angler can see which water the
+     A-F is about (Rob, 2026-12-04). */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !beacon || !Number.isFinite(beacon.lat)) return undefined;
+    if (!document.getElementById('ri-beacon-css')) {
+      const st = document.createElement('style');
+      st.id = 'ri-beacon-css';
+      st.textContent = '@keyframes riPulse{0%{transform:scale(.4);opacity:.9}100%{transform:scale(2.4);opacity:0}}'
+        + '.ri-beacon{position:relative;width:22px;height:22px}'
+        + '.ri-beacon i{position:absolute;inset:0;border-radius:50%;border:2px solid #FFC857;animation:riPulse 2s ease-out infinite}'
+        + '.ri-beacon i:nth-child(2){animation-delay:1s}'
+        + '.ri-beacon b{position:absolute;left:6px;top:6px;width:10px;height:10px;border-radius:50%;background:#FFC857;box-shadow:0 0 0 2px #0b1220}';
+      document.head.appendChild(st);
+    }
+    const m = L.marker([beacon.lat, beacon.lon], {
+      icon: L.divIcon({ className: '', iconSize: [22, 22], iconAnchor: [11, 11],
+                        html: '<div class="ri-beacon"><i></i><i></i><b></b></div>' }),
+      zIndexOffset: 1000, keyboard: false,
+    }).bindTooltip(`Weather read here: ${beacon.label}`, { direction: 'top', offset: [0, -10] })
+      .addTo(map);
+    return () => { m.remove(); };
+  }, [beacon?.lat, beacon?.lon, beacon?.label]);
 
   /* Leaflet sizes itself once; a container that changes shape under it
      leaves the tiles half drawn until something nudges it. */
@@ -944,14 +975,17 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
        comparing the options side by side. With a list driving the map, the
        default view is every area it lists. */
     followedRef.current = focusBreak != null ? focusBreak : highlightBreak;
-    if (!focusTarget && spotNumbers && allAreas.length) {
+    const fitKey = `${Object.keys(spotNumbers || {}).sort().join(',')}|${focusTarget ? (focusBreak ?? highlightBreak) : ''}`;
+    const refit = fitKey !== fittedRef.current;
+    if (refit) fittedRef.current = fitKey;
+    if (refit && !focusTarget && spotNumbers && allAreas.length) {
       const all = L.featureGroup(allAreas);
       const ab = all.getBounds();
       if (ab && ab.isValid && ab.isValid()) {
         map.fitBounds(ab, { padding: [36, 36], maxZoom: 8 });
       }
     }
-    if (focusTarget) {
+    if (refit && focusTarget) {
       // A layerGroup of circles has no bounds of its own; build them from
       // what it contains.
       const b = typeof focusTarget.getBounds === 'function'
