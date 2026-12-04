@@ -11,7 +11,7 @@
  * OBSERVATION of one satellite pass, and by Thursday a Sunday pass has
  * drifted miles.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { T } from './theme.js';
 import { H1, Card } from './components.jsx';
 import { client } from './supabase-client.js';
@@ -164,7 +164,7 @@ function PickerChip({ label, icon, options, value, onPick }) {
 /* Trip plan (BETA, ?beta=trip). Waypoints from suggested spots or dropped
    on the map, the legs between them from the port, and a GPX file for the
    plotter. See src/trip-plan.js. */
-function TripCard({ trip, setTrip, home, adding, setAdding, sz }) {
+function TripCard({ trip, setTrip, home, adding, setAdding, sz, fill = false }) {
   const [note, setNote] = useState('');
   const letter = (i) => String.fromCharCode(65 + (i % 26));
   const legs = useMemo(() => tripLegs(home, trip.points), [home, trip.points]);
@@ -191,7 +191,8 @@ function TripCard({ trip, setTrip, home, adding, setAdding, sz }) {
                   color: T.inkSoft, cursor: 'pointer', fontSize: 14, fontWeight: 900, fontFamily: 'inherit' };
 
   return (
-    <Card style={{ padding: sz(14, 16, 18), borderRadius: 16, marginTop: 14 }}>
+    <Card style={{ padding: sz(14, 16, 18), borderRadius: 16, marginTop: 14,
+                   ...(fill ? { flex: '1 1 auto', minHeight: 0, overflowY: 'auto', boxSizing: 'border-box' } : null) }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <div style={{ ...sideHeading, marginBottom: 0, flex: '1 1 auto' }}>
           Your trip <span style={{ color: T.warn, fontSize: 10.5, letterSpacing: 1 }}>BETA</span>
@@ -400,8 +401,20 @@ export function PlanTripScreen({ state, tier = 'phone', onForecast = null }) {
   useEffect(() => { setPick(0); }, [shown.length]);
 
 
+  /* Wide: the trip card is exactly as tall as the map beside it and
+     scrolls inside (Rob, 2026-12-04). */
+  const mapColRef = useRef(null);
+  const [mapColH, setMapColH] = useState(null);
+  useEffect(() => {
+    const el = mapColRef.current;
+    if (!wide || !el || typeof ResizeObserver === 'undefined') { setMapColH(null); return undefined; }
+    const ro = new ResizeObserver(() => setMapColH(Math.round(el.getBoundingClientRect().height)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [wide]);
+
   const tripCard = (
-    <TripCard trip={trip} setTrip={setTrip} home={home} adding={adding}
+    <TripCard trip={trip} setTrip={setTrip} home={home} adding={adding} fill={wide}
               setAdding={(v) => { setAdding(v); if (v) document.getElementById('plan-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}
               sz={sz} />
   );
@@ -443,7 +456,7 @@ export function PlanTripScreen({ state, tier = 'phone', onForecast = null }) {
       <div style={wide
         ? { display: 'flex', gap: 16, alignItems: 'flex-start', marginTop: 2 }
         : { display: 'block' }}>
-      <div style={wide
+      <div ref={mapColRef} style={wide
         ? { flex: '1 1 0', minWidth: 0, borderRadius: 16, overflow: 'hidden',
             border: `1px solid ${T.cardEdge}` }
         : { marginTop: 2, marginLeft: -gutter, marginRight: -gutter }}>
@@ -467,7 +480,12 @@ export function PlanTripScreen({ state, tier = 'phone', onForecast = null }) {
 
       {/* Wide: the trip first, then the spots (Rob, 2026-12-04). The
           layers moved onto the map as a row of switches. */}
-      {beta && wide && <div style={{ marginTop: -14, marginBottom: 14 }}>{tripCard}</div>}
+      {beta && wide && (
+        <div style={{ marginTop: -14, marginBottom: 14, display: 'flex', flexDirection: 'column',
+                      ...(mapColH ? { height: mapColH + 14 } : null) }}>
+          {tripCard}
+        </div>
+      )}
       {wide && <div style={{ ...sideHeading, margin: '4px 2px 6px' }}>Hot Spots</div>}
 
       {spots == null && (
