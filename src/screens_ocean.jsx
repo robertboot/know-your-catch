@@ -176,7 +176,8 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
                                  focusBreak = null, spotNumbers = null,
                                  highlightBreak = null, onPickSpot = null,
                                  layersHost = null, beacon = null,
-                                 tripPoints = null, tripHome = null, onMapPick = null }) {
+                                 tripPoints = null, tripHome = null, onMapPick = null,
+                                 onToggleDrop = null }) {
   const mapElRef = useRef(null);
   const mapRef = useRef(null);
   const overlayRef = useRef(null);
@@ -1553,6 +1554,30 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
                 </div>
               )}
             </div>
+
+            {/* Trip planner (beta): drop a waypoint from the map itself, in
+                the page and full screen alike (Rob, 2026-12-04). The next tap
+                on the water places it (onMapPick). */}
+            {onToggleDrop && (
+              <>
+                <button type="button" onClick={onToggleDrop}
+                        aria-label={onMapPick ? 'Cancel dropping a waypoint' : 'Drop a waypoint'}
+                        style={{ ...floatBox, bottom: below(bottomEdge, 54), right: 12, ...pillStyle(!!onMapPick),
+                                 height: 44, borderRadius: 13, padding: '0 13px', fontSize: 14, fontWeight: 800,
+                                 display: 'flex', alignItems: 'center', gap: 6,
+                                 ...(onMapPick ? { background: T.warn, color: '#0b1220', borderColor: T.warn } : null) }}>
+                  {onMapPick ? '✕ Cancel' : '＋ Waypoint'}
+                </button>
+                {onMapPick && (
+                  <div style={{ ...floatBox, top: topEdge, left: '50%', transform: 'translateX(-50%)',
+                                background: T.warn, color: '#0b1220', fontWeight: 800, fontSize: 13.5,
+                                padding: '8px 14px', borderRadius: 999, whiteSpace: 'nowrap',
+                                boxShadow: '0 4px 14px rgba(0,0,0,.45)', pointerEvents: 'none' }}>
+                    Tap the water to drop a waypoint
+                  </div>
+                )}
+              </>
+            )}
 
             {/* More water, one tap away and one tap back. */}
             <button type="button" aria-label={full ? 'Exit full screen' : 'Full screen'}

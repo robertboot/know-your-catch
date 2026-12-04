@@ -401,6 +401,12 @@ export function PlanTripScreen({ state, tier = 'phone', onForecast = null }) {
   useEffect(() => { setPick(0); }, [shown.length]);
 
 
+  const tripCard = (
+    <TripCard trip={trip} setTrip={setTrip} home={home} adding={adding}
+              setAdding={(v) => { setAdding(v); if (v) document.getElementById('plan-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}
+              sz={sz} />
+  );
+
   return (
     <div style={{ padding: sz('16px 16px 8px', '20px 20px 10px', '24px 24px 12px'),
                   position: 'relative' }}>
@@ -448,6 +454,7 @@ export function PlanTripScreen({ state, tier = 'phone', onForecast = null }) {
                          layersHost={wide ? layersHost : null} beacon={beacon}
                          tripPoints={beta ? trip.points : null} tripHome={beta ? home : null}
                          onMapPick={beta ? onMapPick : null}
+                         onToggleDrop={beta ? () => setAdding((a) => !a) : null}
                          highlightBreak={shown[pick] ? breakKey(shown[pick]) : null}
                          onPickSpot={(k) => {
                            const i = shown.findIndex(x => breakKey(x) === k);
@@ -632,11 +639,7 @@ export function PlanTripScreen({ state, tier = 'phone', onForecast = null }) {
           );
         })}
 
-        {beta && (
-          <TripCard trip={trip} setTrip={setTrip} home={home} adding={adding}
-                    setAdding={(v) => { setAdding(v); if (v) document.getElementById('plan-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}
-                    sz={sz} />
-        )}
+        {beta && !wide && tripCard}
 
         {!openPanel && (
           <div style={{ fontSize: 12.5, color: T.inkMute, textAlign: 'center', paddingBottom: 6 }}>
@@ -673,6 +676,10 @@ export function PlanTripScreen({ state, tier = 'phone', onForecast = null }) {
       </div>
       </div>
       </div>
+
+      {/* Wide, the trip sits under the map, full width, beside nothing:
+          the side panel is for the spots (Rob, 2026-12-04). */}
+      {beta && wide && tripCard}
 
     </div>
   );
