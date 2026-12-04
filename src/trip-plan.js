@@ -1,8 +1,9 @@
 /* Trip plan: waypoints an angler strings together on Plan your trip, and
  * the GPX file that carries them to a chartplotter.
  *
- * BETA (Rob, 2026-12-04): shown only when the browser has opted in with
- * ?beta=trip (remembered on that device; ?beta=off turns it back off).
+ * BETA (Rob, 2026-12-04): shown to admin accounts (so it shows in the
+ * iPhone app for Rob), or on a browser that opened ?beta=trip
+ * (remembered on that device; ?beta=off turns that back off).
  *
  * GPX 1.1 is the one waypoint/route file every plotter brand imports
  * (Garmin, Simrad/Lowrance/B&G, Raymarine) from an SD card or USB stick.
@@ -13,6 +14,8 @@
  * table must still be there forty miles out.
  */
 import { runFrom, compassPoint } from './home-water.js';
+import { getLastSession } from './auth.js';
+import { isAdminEmail } from './admin-emails.js';
 
 const KEY = 'kyc.trip-plan.v1';
 const BETA_KEY = 'kyc.beta.trip';
@@ -22,8 +25,10 @@ export function tripBetaOn() {
     const q = new URLSearchParams(window.location.search).get('beta');
     if (q === 'trip') localStorage.setItem(BETA_KEY, '1');
     if (q === 'off') localStorage.removeItem(BETA_KEY);
-    return localStorage.getItem(BETA_KEY) === '1';
-  } catch { return false; }
+    if (localStorage.getItem(BETA_KEY) === '1') return true;
+  } catch { /* fall through */ }
+  // The iPhone app has no address bar: admins (Rob) always see the beta.
+  try { return isAdminEmail(getLastSession()?.user?.email); } catch { return false; }
 }
 
 export function readTrip() {
