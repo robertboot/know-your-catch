@@ -315,12 +315,12 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
         + '.ri-beacon{position:relative;width:22px;height:22px}'
         + '.ri-beacon i{position:absolute;inset:0;border-radius:50%;border:2px solid #FFC857;animation:riPulse 2s ease-out infinite}'
         + '.ri-beacon i:nth-child(2){animation-delay:1s}'
-        + '.ri-beacon b{position:absolute;left:6px;top:6px;width:10px;height:10px;border-radius:50%;background:#FFC857;box-shadow:0 0 0 2px #0b1220}';
+        + '.ri-beacon svg{position:absolute;left:-5px;top:-14px;width:32px;height:36px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}';
       document.head.appendChild(st);
     }
     const m = L.marker([beacon.lat, beacon.lon], {
       icon: L.divIcon({ className: '', iconSize: [22, 22], iconAnchor: [11, 11],
-                        html: '<div class="ri-beacon"><i></i><i></i><b></b></div>' }),
+                        html: '<div class="ri-beacon"><i></i><i></i><svg viewBox="0 0 32 36" aria-hidden="true"><circle cx="16" cy="4" r="2.6" fill="#FFF3C4" stroke="#0b1220" stroke-width="1"/><rect x="14.6" y="6" width="2.8" height="11" fill="#0b1220"/><path d="M10 17 H22 L24 22 H8 Z" fill="#FFC857" stroke="#0b1220" stroke-width="1.2" stroke-linejoin="round"/><path d="M6 22 H26 Q26 29 16 29 Q6 29 6 22 Z" fill="#FFC857" stroke="#0b1220" stroke-width="1.2" stroke-linejoin="round"/><rect x="6.5" y="23.2" width="19" height="2" fill="#ff5a3d"/><path d="M3 31 q3.25 -2 6.5 0 t6.5 0 t6.5 0 t6.5 0" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" opacity=".85"/></svg></div>' }),
       zIndexOffset: 1000, keyboard: false,
     }).bindTooltip(`Weather read here: ${beacon.label}`, { direction: 'top', offset: [0, -10] })
       .addTo(map);
