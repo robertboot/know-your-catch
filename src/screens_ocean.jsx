@@ -177,7 +177,7 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
                                  highlightBreak = null, onPickSpot = null,
                                  layersHost = null, beacon = null,
                                  tripPoints = null, tripHome = null, onMapPick = null,
-                                 onToggleDrop = null }) {
+                                 onToggleDrop = null, layersBar = false }) {
   const mapElRef = useRef(null);
   const mapRef = useRef(null);
   const overlayRef = useRef(null);
@@ -1254,7 +1254,7 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
   /* The layer switches, drawn in the map's own panel or in the host the
      page gives them (layersHost). */
   // In full screen the sidebar is hidden, so the layers go back on the map.
-  const hostNow = full ? null : layersHost;
+  const hostNow = full || layersBar ? null : layersHost;
   const layersBody = (
     <>
         <div style={panelLabel}>Satellite layers</div>
@@ -1500,7 +1500,23 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
                 sat under the status bar in full screen and, with the
                 layers panel open, made two competing menus on one map.
                 One button, one panel, both kinds of layer in it. */}
-            {!hostNow && <button type="button" aria-label="Layers"
+            {/* Wide screens: every layer as a row of switches across the
+                top of the map, always in view (Rob, 2026-12-04). */}
+            {layersBar && (
+              <div style={{ ...floatBox, top: topEdge, left: 56, right: 12, display: 'flex', flexWrap: 'wrap',
+                            alignItems: 'center', gap: 7, padding: '7px 9px', borderRadius: 14,
+                            background: 'rgba(6,20,36,0.82)', border: `1px solid ${T.cardEdge}` }}>
+                {Object.values(LAYERS).map(l => viewChip(active === l.key, l.label, () => {
+                  setActive(prev => (prev === l.key ? null : l.key));
+                }))}
+                <span aria-hidden style={{ width: 1, alignSelf: 'stretch', background: T.cardEdge, margin: '0 3px' }} />
+                {overlayChip(showSpots, 'Suggested spots', () => toggleOverlay(setShowSpots))}
+                {overlayChip(showCatches, 'My catches', () => toggleOverlay(setShowCatches))}
+                {overlayChip(showCurrent, 'Current', () => toggleOverlay(setShowCurrent))}
+                {active === 'sst' && !dateISO && overlayChip(showBreaks, 'Temp breaks', () => toggleOverlay(setShowBreaks))}
+              </div>
+            )}
+            {!hostNow && !layersBar && <button type="button" aria-label="Layers"
                     onClick={() => setPanel(p => (p === 'layers' ? null : 'layers'))}
                     style={{ ...floatBox, top: topEdge, right: 12, ...pillStyle(panel === 'layers'),
                              width: 46, height: 46, borderRadius: 14, fontSize: 19,
@@ -1513,7 +1529,7 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
                 sidebar (layersHost), so they no longer open over the water.
                 Rob asked for it 2026-12-02. Elsewhere they stay behind the
                 button, in a panel over the map. */}
-            {!hostNow && panel === 'layers' && (
+            {!hostNow && !layersBar && panel === 'layers' && (
               <div style={{
                 ...floatBox, top: below(topEdge, 54), right: 12, left: 12,
                 maxWidth: 340, marginLeft: 'auto',

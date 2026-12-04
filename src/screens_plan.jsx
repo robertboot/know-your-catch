@@ -324,7 +324,6 @@ export function PlanTripScreen({ state, tier = 'phone', onForecast = null }) {
   const [openPanel, setOpenPanel] = useState(true);
   // Where the map's layer switches go on a wide screen: the sidebar, above
   // the hot spots, instead of a panel opened over the water (Rob, 2026-12-02).
-  const [layersHost, setLayersHost] = useState(null);
   const [dayIso, setDayIso] = useState(() => tripDays(1)[0].iso);
   const beta = useMemo(() => tripBetaOn(), []);
   const [trip, setTrip] = useState(readTrip);
@@ -451,7 +450,7 @@ export function PlanTripScreen({ state, tier = 'phone', onForecast = null }) {
         <div id="plan-map" />
         <OceanMapsScreen isTablet={tier !== 'phone'} initialLayer={null} state={state}
                          embedded focusBreak={focus} spotNumbers={numbers}
-                         layersHost={wide ? layersHost : null} beacon={beacon}
+                         layersBar={wide} beacon={beacon}
                          tripPoints={beta ? trip.points : null} tripHome={beta ? home : null}
                          onMapPick={beta ? onMapPick : null}
                          onToggleDrop={beta ? () => setAdding((a) => !a) : null}
@@ -466,12 +465,9 @@ export function PlanTripScreen({ state, tier = 'phone', onForecast = null }) {
           showing. */}
       <div style={wide ? { flex: '0 0 360px', maxWidth: 360 } : null}>
 
-      {wide && (
-        <Card style={{ padding: 16, borderRadius: 16, marginBottom: 14 }}>
-          <div style={sideHeading}>Layers</div>
-          <div ref={setLayersHost} />
-        </Card>
-      )}
+      {/* Wide: the trip first, then the spots (Rob, 2026-12-04). The
+          layers moved onto the map as a row of switches. */}
+      {beta && wide && <div style={{ marginTop: -14, marginBottom: 14 }}>{tripCard}</div>}
       {wide && <div style={{ ...sideHeading, margin: '4px 2px 6px' }}>Hot Spots</div>}
 
       {spots == null && (
@@ -676,10 +672,6 @@ export function PlanTripScreen({ state, tier = 'phone', onForecast = null }) {
       </div>
       </div>
       </div>
-
-      {/* Wide, the trip sits under the map, full width, beside nothing:
-          the side panel is for the spots (Rob, 2026-12-04). */}
-      {beta && wide && tripCard}
 
     </div>
   );
