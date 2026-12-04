@@ -1309,6 +1309,22 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
     </>
   );
 
+  /* The layer switches as one row, for wide screens (layersBar). Above
+     the map, not on it, so they cover no water (Rob, 2026-12-04); on the
+     map only in full screen, where there is nowhere else to put them. */
+  const layerChips = (
+    <>
+                {Object.values(LAYERS).map(l => viewChip(active === l.key, l.label, () => {
+                  setActive(prev => (prev === l.key ? null : l.key));
+                }))}
+                <span aria-hidden style={{ width: 1, alignSelf: 'stretch', background: T.cardEdge, margin: '0 3px' }} />
+                {overlayChip(showSpots, 'Suggested spots', () => toggleOverlay(setShowSpots))}
+                {overlayChip(showCatches, 'My catches', () => toggleOverlay(setShowCatches))}
+                {overlayChip(showCurrent, 'Current', () => toggleOverlay(setShowCurrent))}
+                {active === 'sst' && !dateISO && overlayChip(showBreaks, 'Temp breaks', () => toggleOverlay(setShowBreaks))}
+    </>
+  );
+
   return (
     <div style={{
       padding: embedded ? 0 : (isTablet ? '22px 22px' : '16px 16px'),
@@ -1463,6 +1479,12 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
           opaque background, so it reads over imagery the way the zoom
           buttons always have, and the map gets the height the switches
           were taking. */}
+      {layersBar && !full && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 7,
+                      padding: '9px 10px', background: T.oceanDeep, borderBottom: `1px solid ${T.cardEdge}` }}>
+          {layerChips}
+        </div>
+      )}
       <div style={full ? {
         position: 'fixed', inset: 0, zIndex: 4000, background: '#06182b',
         /* The map stops below the status bar and above the home
@@ -1502,18 +1524,11 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
                 One button, one panel, both kinds of layer in it. */}
             {/* Wide screens: every layer as a row of switches across the
                 top of the map, always in view (Rob, 2026-12-04). */}
-            {layersBar && (
+            {layersBar && full && (
               <div style={{ ...floatBox, top: topEdge, left: 56, right: 12, display: 'flex', flexWrap: 'wrap',
                             alignItems: 'center', gap: 7, padding: '7px 9px', borderRadius: 14,
                             background: 'rgba(6,20,36,0.82)', border: `1px solid ${T.cardEdge}` }}>
-                {Object.values(LAYERS).map(l => viewChip(active === l.key, l.label, () => {
-                  setActive(prev => (prev === l.key ? null : l.key));
-                }))}
-                <span aria-hidden style={{ width: 1, alignSelf: 'stretch', background: T.cardEdge, margin: '0 3px' }} />
-                {overlayChip(showSpots, 'Suggested spots', () => toggleOverlay(setShowSpots))}
-                {overlayChip(showCatches, 'My catches', () => toggleOverlay(setShowCatches))}
-                {overlayChip(showCurrent, 'Current', () => toggleOverlay(setShowCurrent))}
-                {active === 'sst' && !dateISO && overlayChip(showBreaks, 'Temp breaks', () => toggleOverlay(setShowBreaks))}
+                {layerChips}
               </div>
             )}
             {!hostNow && !layersBar && <button type="button" aria-label="Layers"
