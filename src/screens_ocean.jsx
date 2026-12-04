@@ -203,6 +203,9 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
      bare water. One tap in the layers panel brings it back. */
   const [showCurrent, setShowCurrent] = useState(false);
   const [showSpecies, setShowSpecies] = useState(false);
+  // The legend's explanation starts folded, so the spot card under the
+  // map is on screen without scrolling (Rob, 2026-12-04).
+  const [aboutOpen, setAboutOpen] = useState(false);
   // Temperature-break lines, drawn over Sea temp. On unless turned off.
   const [showBreaks, setShowBreaks] = useState(true);
   const [isoData, setIsoData] = useState(null);
@@ -1588,6 +1591,11 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
             </div>
           </>
         )}
+        <button type="button" onClick={() => setAboutOpen(o => !o)} aria-expanded={aboutOpen} style={{
+          marginTop: 8, padding: 0, background: 'none', border: 'none', cursor: 'pointer',
+          fontFamily: 'inherit', fontSize: 13, fontWeight: 800, color: T.brass,
+        }}>{aboutOpen ? 'Hide explanation ▴' : 'What am I looking at? ▾'}</button>
+        {aboutOpen && (<>
         <div style={{ fontSize: 13, color: T.inkSoft, lineHeight: 1.5, marginTop: 10 }}>
           {cfg ? cfg.blurb : 'Satellite layers are off — the map is showing spots and catches on bare water. Tap Chlorophyll or Sea temp to bring an image back.'}
         </div>
@@ -1620,6 +1628,7 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
         <div style={{ fontSize: 11, color: T.inkMute, marginTop: 8 }}>
           Data: NOAA CoastWatch / NASA Ocean Color (public domain). 750 m satellite passes over an 8-day composite — cloud gaps fill in over time.
         </div>
+        </>)}
       </Card>
       )}
 
