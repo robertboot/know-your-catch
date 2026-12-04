@@ -47,6 +47,21 @@
    "opens": null
   },
   {
+   "s": "almaco_jack",
+   "j": "al_state",
+   "sector": "all",
+   "season": "Year-round",
+   "min": null,
+   "max": null,
+   "bag": 20,
+   "boat": null,
+   "notes": "Almaco jack is classified as a Gulf Reef Fish in Alabama (Carangidae - Jacks, per Rule 220-3-.46) and requires the Alabama Reef Fish Endorsement to possess. Alabama's saltwater creel rule (Ala. Admin. Code r. 220-3-.30) sets no species-specific bag or size limit for almaco jack; it falls under the state's 20-fish aggregate bag limit that applies to reef fish species (as defined in 50 CFR 622 Table 3, Appendix A) lacking an individual limit. No minimum/maximum size restriction is listed for this species in Alabama state waters. Federally, Gulf Council regulations also show almaco jack open year-round with a 20-fish bag/20-fish aggregate limit, consistent with the state rule.",
+   "verified": "2026-12-04",
+   "source": "https://www.law.cornell.edu/regulations/alabama/Ala-Admin-Code-r-220-X-3-.30",
+   "status": "open",
+   "opens": null
+  },
+  {
    "s": "atlantic_angel_shark",
    "j": "al_state",
    "sector": "all",
@@ -1262,6 +1277,21 @@
    "opens": null
   },
   {
+   "s": "yellowmouth_grouper",
+   "j": "al_state",
+   "sector": "all",
+   "season": "Open through Dec 31, 2026. Closed Jan 1, 2027 – Jun 30, 2027 with federal waters.",
+   "min": null,
+   "max": null,
+   "bag": 4,
+   "boat": null,
+   "notes": "Counts in the 4-fish grouper aggregate (no more than 2 red and 2 gag). No minimum size. From 2027 the federal shallow-water grouper closure (Jan 1 - Jun 30 every year) applies, and Alabama waters close with federal waters.",
+   "verified": "2026-12-04",
+   "source": "https://www.outdooralabama.com/fishing/saltwater-recreational-size-creel-limits",
+   "status": "open",
+   "opens": null
+  },
+  {
    "s": "yellowtail_snapper",
    "j": "al_state",
    "sector": "all",
@@ -2162,6 +2192,21 @@
    "opens": null
   },
   {
+   "s": "speckled_hind",
+   "j": "fed_gulf",
+   "sector": "all",
+   "season": "Year-round (Federal Gulf of America/Mexico waters, 2026)",
+   "min": null,
+   "max": null,
+   "bag": null,
+   "boat": 1,
+   "notes": "Speckled hind recreational harvest is open year-round in Gulf federal waters with no minimum size limit. Bag limit is 1 speckled hind per vessel per day, counted within the 4-fish deep-water grouper aggregate (Warsaw grouper, snowy grouper, speckled hind, yellowedge grouper combined) also limited per vessel. Bag/possession limit is zero for captain and crew on for-hire (charter/headboat) vessels. A non-stainless circle hook and venting tool/descending device are required gear.",
+   "verified": "2026-12-04",
+   "source": "https://www.ecfr.gov/current/title-50/chapter-VI/part-622/subpart-B/section-622.38",
+   "status": "open",
+   "opens": null
+  },
+  {
    "s": "spotted_eagle_ray",
    "j": "fed_gulf",
    "sector": "all",
@@ -2747,6 +2792,21 @@
    "opens": null
   },
   {
+   "s": "gulf_sturgeon",
+   "j": "fed_satlantic",
+   "sector": "all",
+   "season": "Closed year-round - harvest and possession prohibited (protected species)",
+   "min": null,
+   "max": null,
+   "bag": 0,
+   "boat": 0,
+   "notes": "Atlantic sturgeon is endangered. It is illegal to fish for, harvest or possess one in federal waters (50 CFR 697.7). Release any hooked fish in the water.",
+   "verified": "2026-12-04",
+   "source": "https://www.ecfr.gov/current/title-50/chapter-VI/part-697/subpart-A/section-697.7",
+   "status": "closed",
+   "opens": null
+  },
+  {
    "s": "jolthead_porgy",
    "j": "fed_satlantic",
    "sector": "all",
@@ -2939,6 +2999,21 @@
    "verified": "2026-08-05",
    "source": "https://www.fisheries.noaa.gov/atlantic-highly-migratory-species/recreational-atlantic-shark-fishery-statuses-minimum-sizes-and",
    "status": "closed",
+   "opens": null
+  },
+  {
+   "s": "permit",
+   "j": "fed_satlantic",
+   "sector": "all",
+   "season": "Year-round (Special Permit Zone off south Florida has its own closed season - see notes)",
+   "min": 11,
+   "max": 22,
+   "bag": 2,
+   "boat": null,
+   "notes": "Florida's permit rules apply in adjacent federal waters. Slot 11-22 in fork length, 2 per person, 1 of which may be over 22 in; no more than 2 over 22 in per vessel. Special Permit Zone (south of a line due east from Cape Florida): closed April 1 - July 31, 1 per person, 22 in minimum fork length, 2 per vessel. Federal waters: hook and line or spearing.",
+   "verified": "2026-12-04",
+   "source": "https://myfwc.com/fishing/saltwater/recreational/permit/",
+   "status": "open",
    "opens": null
   },
   {
@@ -3227,6 +3302,21 @@
    "opens": null
   },
   {
+   "s": "spotted_seatrout",
+   "j": "fed_satlantic",
+   "sector": "all",
+   "season": "Year-round in the Northeast and Southeast regions (Indian River Lagoon region has its own closed season - see notes)",
+   "min": 15,
+   "max": 19,
+   "bag": null,
+   "boat": null,
+   "notes": "Florida's seatrout rules apply in adjacent federal waters. Slot 15-19 in total length. Northeast (Georgia line to New Smyrna Beach): open year-round, 3 per person, nothing over 19 in. Indian River Lagoon (New Smyrna Beach to the Martin/Palm Beach county line): CLOSED Nov 1 - Dec 31, 2 per person, nothing over 19 in. Southeast (south of that): open year-round, 3 per person, plus one fish over 19 in per vessel (per person from shore).",
+   "verified": "2026-12-04",
+   "source": "https://myfwc.com/fishing/saltwater/recreational/spotted-seatrout/",
+   "status": "open",
+   "opens": null
+  },
+  {
    "s": "striped_bass",
    "j": "fed_satlantic",
    "sector": "all",
@@ -3253,6 +3343,21 @@
    "notes": "Tiger shark is managed under the Atlantic HMS large coastal shark 'aggregated' recreational bag limit: anglers may keep only 1 shark per vessel per trip chosen from a list of allowed species (Atlantic blacktip, bull, hammerheads, lemon, nurse, spinner, tiger, blue, common thresher, porbeagle, etc.) — it is not an additional 1 tiger shark on top of other species. Minimum size is 54 inches fork length. Vessel must hold a valid HMS Angling/Charterboat permit with shark endorsement, and non-offset/non-stainless circle hooks are required south of 41°43'N.",
    "verified": "2026-08-14",
    "source": "https://www.fisheries.noaa.gov/atlantic-highly-migratory-species/recreational-atlantic-shark-fishery-statuses-minimum-sizes-and",
+   "status": "open",
+   "opens": null
+  },
+  {
+   "s": "tripletail",
+   "j": "fed_satlantic",
+   "sector": "all",
+   "season": "Year-round",
+   "min": 18,
+   "max": null,
+   "bag": 2,
+   "boat": null,
+   "notes": "Florida's tripletail rule applies in adjacent federal waters: 2 per person, 18 in minimum total length, hook and line only, open year-round.",
+   "verified": "2026-12-04",
+   "source": "https://myfwc.com/fishing/saltwater/recreational/tripletail/",
    "status": "open",
    "opens": null
   },
@@ -3284,6 +3389,21 @@
    "verified": "2026-08-05",
    "source": "https://www.ecfr.gov/current/title-50/chapter-VI/part-622/subpart-I",
    "status": "closed",
+   "opens": null
+  },
+  {
+   "s": "weakfish",
+   "j": "fed_satlantic",
+   "sector": "all",
+   "season": "Year-round",
+   "min": 12,
+   "max": null,
+   "bag": null,
+   "boat": null,
+   "notes": "12 in minimum total length in federal waters, no federal bag limit (50 CFR 697.7). The state where you land applies its own bag limit, usually 1 per day.",
+   "verified": "2026-12-04",
+   "source": "https://www.ecfr.gov/current/title-50/chapter-VI/part-697/subpart-A/section-697.7",
+   "status": "open",
    "opens": null
   },
   {
@@ -4265,7 +4385,7 @@
    "s": "permit",
    "j": "fl_atlantic",
    "sector": "all",
-   "season": "Year-round in Atlantic state waters, except the Special Permit Zone (waters south of Cape Florida including Biscayne Bay south of Rickenbacker Causeway), which is closed April 1 - July 31, 2026",
+   "season": "Year-round (Special Permit Zone off south Florida has its own closed season - see notes)",
    "min": 11,
    "max": 22,
    "bag": 2,
@@ -4667,6 +4787,21 @@
    "opens": null
   },
   {
+   "s": "speckled_hind",
+   "j": "fl_atlantic",
+   "sector": "all",
+   "season": "Year-round (Florida Atlantic State Waters, 2026)",
+   "min": null,
+   "max": null,
+   "bag": null,
+   "boat": 1,
+   "notes": "No minimum size limit. Bag limit is 1 fish PER VESSEL per day (not per angler) in FL Atlantic state waters, open year-round. Harvest of Speckled Hind is prohibited in Atlantic FEDERAL waters (SAFMC) — this regulation applies only inside FL state waters (out to 3 nm on the Atlantic coast). Gulf coast rules are separate (also 1/vessel/day, no min size, year-round, but not applicable to this Atlantic-only jurisdiction).",
+   "verified": "2026-12-04",
+   "source": "https://myfwc.com/fishing/saltwater/recreational/groupers/",
+   "status": "open",
+   "opens": null
+  },
+  {
    "s": "spiny_dogfish",
    "j": "fl_atlantic",
    "sector": "all",
@@ -4709,6 +4844,36 @@
    "verified": "2026-08-05",
    "source": "https://myfwc.com/wildlifehabitats/profiles/saltwater/rays/spotted-eagle-ray/",
    "status": "closed",
+   "opens": null
+  },
+  {
+   "s": "spotted_seatrout",
+   "j": "fl_atlantic",
+   "sector": "all",
+   "season": "Year-round in the Northeast and Southeast regions (Indian River Lagoon region has its own closed season - see notes)",
+   "min": 15,
+   "max": 19,
+   "bag": null,
+   "boat": null,
+   "notes": "Slot 15-19 in total length. Northeast (Georgia line to New Smyrna Beach): open year-round, 3 per person, nothing over 19 in. Indian River Lagoon (New Smyrna Beach to the Martin/Palm Beach county line): CLOSED Nov 1 - Dec 31, 2 per person, nothing over 19 in. Southeast (south of that): open year-round, 3 per person, plus one fish over 19 in per vessel (per person from shore).",
+   "verified": "2026-12-04",
+   "source": "https://myfwc.com/fishing/saltwater/recreational/spotted-seatrout/",
+   "status": "open",
+   "opens": null
+  },
+  {
+   "s": "striped_bass",
+   "j": "fl_atlantic",
+   "sector": "all",
+   "season": "Year-round",
+   "min": null,
+   "max": null,
+   "bag": 20,
+   "boat": null,
+   "notes": "Freshwater game fish in Florida; no saltwater rule. Statewide (including the St. Johns River): 20 striped, white and sunshine bass combined, only 6 of them 24 in or longer.",
+   "verified": "2026-12-04",
+   "source": "https://myfwc.com/fishing/freshwater/regulations/general/",
+   "status": "open",
    "opens": null
   },
   {
@@ -6347,6 +6512,21 @@
    "opens": null
   },
   {
+   "s": "speckled_hind",
+   "j": "fl_state",
+   "sector": "all",
+   "season": "Year-round (Florida Gulf state waters)",
+   "min": null,
+   "max": null,
+   "bag": null,
+   "boat": 1,
+   "notes": "No minimum size limit. Limited to 1 speckled hind per vessel per day (shared with Warsaw grouper, i.e., 1 of each species per vessel per day), and this vessel limit counts within the overall 4-grouper aggregate bag limit per person. Federal Gulf waters harvest of speckled hind is prohibited, so this applies only to Florida Gulf STATE waters (inside 9 nm). Open year-round in state waters.",
+   "verified": "2026-12-04",
+   "source": "https://myfwc.com/fishing/saltwater/recreational/groupers/",
+   "status": "open",
+   "opens": null
+  },
+  {
    "s": "spiny_dogfish",
    "j": "fl_state",
    "sector": "all",
@@ -6403,6 +6583,21 @@
    "notes": "Slot 15-19 in total length; one fish over 19 in per vessel, or per person from shore, inside the bag. The bag itself is set by FWC region (2, 3 or 5 per person) — check the region you are fishing.",
    "verified": "2026-10-31",
    "source": "https://myfwc.com/fishing/saltwater/recreational/spotted-seatrout/",
+   "status": "open",
+   "opens": null
+  },
+  {
+   "s": "striped_bass",
+   "j": "fl_state",
+   "sector": "all",
+   "season": "Year-round",
+   "min": null,
+   "max": null,
+   "bag": 20,
+   "boat": null,
+   "notes": "Freshwater game fish in Florida; no saltwater rule. Statewide: 20 striped, white and sunshine bass combined, only 6 of them 24 in or longer. Suwannee River and rivers north and west of it: 3 striped bass, 18 in minimum. Lower Ochlockonee River below Jackson Bluff dam: 3 striped bass, only 1 of them 24 in or longer.",
+   "verified": "2026-12-04",
+   "source": "https://myfwc.com/fishing/freshwater/regulations/general/",
    "status": "open",
    "opens": null
   },
@@ -7037,6 +7232,21 @@
    "opens": null
   },
   {
+   "s": "gulf_sturgeon",
+   "j": "la_state",
+   "sector": "all",
+   "season": "Closed year-round - harvest and possession prohibited (protected species)",
+   "min": null,
+   "max": null,
+   "bag": 0,
+   "boat": 0,
+   "notes": "Gulf sturgeon is a threatened species. No legal harvest or possession in any Louisiana waters. Release any hooked fish immediately.",
+   "verified": "2026-12-04",
+   "source": "https://www.wlf.louisiana.gov/assets/Resources/Publications/Regulations/26LAFW.pdf",
+   "status": "closed",
+   "opens": null
+  },
+  {
    "s": "king_mackerel",
    "j": "la_state",
    "sector": "all",
@@ -7412,6 +7622,21 @@
    "opens": null
   },
   {
+   "s": "speckled_hind",
+   "j": "la_state",
+   "sector": "all",
+   "season": "Year-round in Louisiana state waters (no species-specific closed season for speckled hind; general grouper aggregate season applies)",
+   "min": null,
+   "max": null,
+   "bag": null,
+   "boat": 1,
+   "notes": "Speckled hind has no minimum/maximum size limit in LA state waters. It is counted within the 4-fish-per-person daily grouper aggregate (speckled hind, black, red, snowy, yellowedge, yellowfin, yellowmouth, warsaw grouper, gag, and scamp), with a specific restriction of no more than 1 speckled hind (and 1 Warsaw grouper) per VESSEL per day. A free Recreational Offshore Landing Permit (ROLP) is required to possess groupers/hinds. Charter boat captains and crew may not harvest any grouper (their limit is zero).",
+   "verified": "2026-12-04",
+   "source": "https://www.wlf.louisiana.gov/page/recreational-saltwater-finfish",
+   "status": "open",
+   "opens": null
+  },
+  {
    "s": "spotted_seatrout",
    "j": "la_state",
    "sector": "all",
@@ -7558,6 +7783,21 @@
    "notes": "Yellowmouth grouper is managed within Louisiana's 4-grouper aggregate bag limit, which also includes speckled hind, black, red, snowy, yellowedge, yellowfin, and warsaw grouper, gag, and scamp. No species-specific minimum size limit is published by LDWF for yellowmouth grouper (unlike black/gag at 24in or red/yellowfin at 20in). A seasonal closure for yellowmouth (along with black, red, yellowfin grouper and scamp) applies Feb 1 - March 31 each year, but only in state waters seaward of the 20-fathom (120 ft) curve; inside that depth it remains open year-round. No more than 1 speckled hind and 1 Warsaw grouper per vessel per day; charter boat captain/crew have a zero bag limit for any grouper species.",
    "verified": "2026-10-14",
    "source": "https://www.wlf.louisiana.gov/page/recreational-saltwater-finfish",
+   "status": "open",
+   "opens": null
+  },
+  {
+   "s": "alligator_gar",
+   "j": "ms_state",
+   "sector": "all",
+   "season": "Year-round",
+   "min": null,
+   "max": null,
+   "bag": 2,
+   "boat": null,
+   "notes": "Mississippi's statewide creel limit for Alligator Gar is 2 fish per angler per day with no statewide minimum size limit. This limit is set under Miss. Admin. Code Title 40, Part 3, Rule 1.4 (Statewide Creel Limits) and applies across Mississippi waters, including those under MDMR purview, since MDMR's saltwater-specific size/bag-limit regulations (Title 22, Part 3) do not list a separate Alligator Gar provision. Harvest is prohibited on Bee Lake in Holmes County (an inland water body) — not relevant to MDMR coastal/state saltwater jurisdiction but included as a statewide note.",
+   "verified": "2026-12-04",
+   "source": "https://www.mdwfp.com/sites/default/files/2024-07/40%20Miss%20Admin%20Code%20Part%203%20Rule%201.4%20Statewide%20Creel%20Limits%20Rev%2005-2024%20FINAL%20with%20CHANGES.pdf",
    "status": "open",
    "opens": null
   },
@@ -8477,6 +8717,21 @@
    "opens": null
   },
   {
+   "s": "speckled_hind",
+   "j": "ms_state",
+   "sector": "all",
+   "season": "Year-round",
+   "min": null,
+   "max": null,
+   "bag": null,
+   "boat": 1,
+   "notes": "Speckled Hind has no minimum size limit and no closed season in Mississippi state waters. Limit is 1 per vessel per day, counted within the 4-fish grouper aggregate (which also includes Red, Yellowfin, Black, Gag, Scamp, Yellowmouth, Rock Hind, Red Hind, Misty, Snowy, Yellowedge, and Warsaw groupers). There is no per-angler bag limit for this species specifically — it's a vessel limit within the aggregate.",
+   "verified": "2026-12-04",
+   "source": "https://dmr.ms.gov/recreational-catch-limits/",
+   "status": "open",
+   "opens": null
+  },
+  {
    "s": "spotted_eagle_ray",
    "j": "ms_state",
    "sector": "all",
@@ -8503,6 +8758,21 @@
    "notes": "Minimum 15 in total length.",
    "verified": "2026-10-31",
    "source": "https://dmr.ms.gov/recreational-catch-limits/",
+   "status": "open",
+   "opens": null
+  },
+  {
+   "s": "striped_bass",
+   "j": "ms_state",
+   "sector": "all",
+   "season": "Year-round",
+   "min": 15,
+   "max": null,
+   "bag": 6,
+   "boat": null,
+   "notes": "Striped Bass and Striped Bass Hybrids are counted together under a combined daily limit. There is a 15-inch minimum total length and no closed season. A special slot applies only in the Pearl River from the Ross Barnett Reservoir dam to the City of Jackson water intake (only one fish over 24 inches may be kept) — not applicable to general state waters. In border/shared waters, the adjacent state's limit applies if greater.",
+   "verified": "2026-12-04",
+   "source": "https://www.mdwfp.com/fishing-boating/public-water-body-regulations",
    "status": "open",
    "opens": null
   },
@@ -9433,6 +9703,21 @@
    "notes": "Striped Bass, its hybrids and subspecies: statewide saltwater bag/length rule, open year-round with no closed season. Possession limit is double the daily bag (10) unless otherwise noted. Applies to Texas state and federal waters as adopted by TPWD (out to 9 nm in Gulf, and 9-200 nm EEZ fish landed in TX).",
    "verified": "2026-10-03",
    "source": "https://tpwd.texas.gov/regulations/outdoor-annual/fishing/saltwater-fishing/bag-length-limits/bass-bag-length-limits-saltwater",
+   "status": "open",
+   "opens": null
+  },
+  {
+   "s": "striped_mullet",
+   "j": "tx_state",
+   "sector": "all",
+   "season": "Year-round (Sep 1, 2026 - Aug 31, 2027); no closed season",
+   "min": null,
+   "max": 12,
+   "bag": null,
+   "boat": null,
+   "notes": "No daily bag or possession limit on striped mullet (or any mullet species/hybrids) in Texas state waters. A 12-inch MAXIMUM total length applies only during October, November, December, and January — mullet over 12 inches may not be taken from public waters or possessed aboard a boat during those months. No size limit applies the rest of the year (Feb-Sep).",
+   "verified": "2026-12-04",
+   "source": "https://tpwd.texas.gov/regulations/outdoor-annual/fishing/saltwater-fishing/bag-length-limits/mullet-bag-length-limits",
    "status": "open",
    "opens": null
   },
