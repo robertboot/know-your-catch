@@ -284,7 +284,8 @@ function TripCard({ trip, setTrip, home, adding, setAdding, sz }) {
           </div>
           <div style={{ fontSize: 11.5, color: T.inkMute, marginTop: 8, lineHeight: 1.5 }}>
             To load on your boat: save the .gpx file to an SD card or USB stick, put it in the chartplotter and
-            import waypoints/routes (Garmin, Simrad, Lowrance, B&amp;G and Raymarine all read .gpx).
+            import waypoints/routes (Garmin, Simrad, Lowrance, B&amp;G and Raymarine all read .gpx). On a Garmin,
+            go to User Data &gt; Data Transfer, set File Type to GPX, then Merge from Card.
           </div>
         </>
       )}
