@@ -34,13 +34,19 @@ Robbie flags, and never changes, an ad. A flag is raised when:
 - yesterday's total spend was above the $50 daily cap in
   `~/.robbie/meta-ads/config.json`.
 
-### The weekly email (automatic since 2026-12-07)
+### The weekly email (Rob approves every edition, since 2026-12-05)
 
-Nobody presses Approve. pg_cron builds the six editions on Sunday at
-6:00 PM Central, rebuilds and approves them on Monday at 5:45 AM, and
-sends at 6:00 AM (winter time; an hour later by the clock in summer,
-because pg_cron runs on UTC). Unverified season lines, and lines the
-app's own reading disagrees with, are left out and the email says so.
+pg_cron builds the six editions on Sunday at 6:00 PM Central. Claude
+checks every water's regulation lines against verified rows that
+evening and reports to Rob. **Rob approves each edition himself** in
+admin -> Weekly. Monday at 5:45 AM any edition still a draft is rebuilt
+with fresh weather (an approved one is left alone), and at 6:00 AM only
+APPROVED editions are sent (winter time; an hour later by the clock in
+summer, because pg_cron runs on UTC). An edition Rob has not approved
+does not go out. Nothing auto-approves: the auto_approve flag was taken
+off the Monday jobs on 2026-12-05 ("Not without me approving it").
+Unverified season lines, and lines the app's own reading disagrees
+with, are still left out and the email says so.
 
 Robbie's part:
 - `pb_watch.py` runs every 30 minutes. A photo dropped into
@@ -48,7 +54,7 @@ Robbie's part:
   is shrunk and filed as the next edition's featured catch. The words
   come from the file name and nothing else.
 - On Sundays with no photo waiting he texts Rob at about 9 AM and 5 PM.
-  The email sends without a photo either way; it is never held for one.
+  A missing photo never holds an edition; only Rob's approval does.
 - His Monday 6:49 run checks that every edition went out and texts Rob
   about any that did not.
 

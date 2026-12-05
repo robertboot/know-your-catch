@@ -73,3 +73,7 @@ Posts live in the `marketing_posts` table. Rob approves; nobody else can.
 - Changing an approved post's words, link or graphic puts it back to
   "needs approval". Say so when you do it.
 
+## The weekly newsletter
+Rob approves every edition. Nothing auto-approves and nothing is sent
+without his OK. Before he reviews, check all six waters' regulation
+lines against verified rows and report any error (docs/robbie.md).
