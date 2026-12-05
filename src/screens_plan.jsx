@@ -167,7 +167,7 @@ function PickerChip({ label, icon, options, value, onPick }) {
 function TripCard({ trip, setTrip, home, adding, setAdding, sz, fill = false }) {
   const [note, setNote] = useState('');
   const letter = (i) => String.fromCharCode(65 + (i % 26));
-  const legs = useMemo(() => tripLegs(home, trip.points), [home, trip.points]);
+  const legs = useMemo(() => tripLegs(trip.points), [trip.points]);
   const total = legs.reduce((a, l) => a + l.dist, 0);
   const hours = trip.speedKt > 0 ? total / trip.speedKt : null;
   const hm = (h) => (h == null ? '—' : `${Math.floor(h)}h ${String(Math.round((h % 1) * 60)).padStart(2, '0')}m`);
@@ -209,7 +209,8 @@ function TripCard({ trip, setTrip, home, adding, setAdding, sz, fill = false }) 
       )}
       {!trip.points.length && !adding && (
         <div style={{ marginTop: 8, fontSize: 13, color: T.inkMute, lineHeight: 1.5 }}>
-          Add suggested spots with "Add to trip", or drop your own waypoints on the map. You'll get the
+          Drop your first waypoint where you leave from, like your pass or ramp; the trip starts there.
+          Then add suggested spots with "Add to trip" or drop more waypoints on the map. You'll get the
           coordinates for each one and a file to load on your chartplotter.
         </div>
       )}
@@ -249,7 +250,7 @@ function TripCard({ trip, setTrip, home, adding, setAdding, sz, fill = false }) 
               <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13,
                                     color: T.inkSoft, marginTop: 5, fontVariantNumeric: 'tabular-nums' }}>
                 <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {k === 0 ? 'Port' : letter(k - 1)} → {k === legs.length - 1 && k > trip.points.length - 1 ? 'Port' : letter(k)}
+                  {letter(k)} → {letter(k + 1)}
                 </span>
                 <span style={{ flex: '0 0 auto' }}>
                   {l.dist.toFixed(1)} nm · {String(Math.round(l.brg) % 360).padStart(3, '0')}° {l.point}
@@ -269,7 +270,7 @@ function TripCard({ trip, setTrip, home, adding, setAdding, sz, fill = false }) 
               </label>
             </div>
             <div style={{ fontSize: 11.5, color: T.inkMute, marginTop: 4 }}>
-              Headings are true, straight-line, from {home.label}. Check your plotter for land and hazards.
+              Starts at waypoint A. Headings are true, straight-line. Check your plotter for land and hazards.
             </div>
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
@@ -464,7 +465,7 @@ export function PlanTripScreen({ state, tier = 'phone', onForecast = null }) {
         <OceanMapsScreen isTablet={tier !== 'phone'} initialLayer={null} state={state}
                          embedded focusBreak={focus} spotNumbers={numbers}
                          layersBar={wide} beacon={beacon}
-                         tripPoints={beta ? trip.points : null} tripHome={beta ? home : null}
+                         tripPoints={beta ? trip.points : null} tripHome={null}
                          onMapPick={beta ? onMapPick : null}
                          onToggleDrop={beta ? () => setAdding((a) => !a) : null}
                          highlightBreak={shown[pick] ? breakKey(shown[pick]) : null}

@@ -45,14 +45,15 @@ export function writeTrip(t) {
 let seq = 0;
 export const newPointId = () => `wp${Date.now().toString(36)}${(seq++).toString(36)}`;
 
-/** Legs from the port through every waypoint, and back to the port.
+/** Legs between the waypoints in order: A -> B -> C ...
+    The trip starts at waypoint A, wherever the angler put it (their pass,
+    their ramp); no port is assumed (Rob, 2026-12-05). To come home, drop
+    a last waypoint at the pass.
     Each: { from, to, dist (nm), brg (deg true), point (compass) }. */
-export function tripLegs(home, points, { returnHome = true } = {}) {
-  const stops = [{ name: home.label, lat: home.lat, lon: home.lon }, ...points];
-  if (returnHome && points.length) stops.push({ name: home.label, lat: home.lat, lon: home.lon });
+export function tripLegs(points) {
   const legs = [];
-  for (let k = 1; k < stops.length; k++) {
-    const a = stops[k - 1], b = stops[k];
+  for (let k = 1; k < points.length; k++) {
+    const a = points[k - 1], b = points[k];
     const r = runFrom(a.lat, a.lon, b.lat, b.lon);
     legs.push({ from: a.name, to: b.name, dist: r.dist, brg: r.brg, point: compassPoint(r.brg) });
   }
