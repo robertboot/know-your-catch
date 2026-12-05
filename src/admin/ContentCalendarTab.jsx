@@ -10,7 +10,7 @@
    can approve, an approved post that someone else edits becomes a draft
    again, and only an approved post can be marked posted
    (marketing_posts_guard, supabase/marketing-posts.sql). */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { T } from '../theme.js';
 import { Card, GhostButton, SectionLabel } from '../components.jsx';
 import { client } from '../supabase-client.js';
@@ -73,6 +73,14 @@ export default function ContentCalendarTab() {
   const [err, setErr] = useState('');
   const [me, setMe] = useState('');
   const [edit, setEdit] = useState(null);      // the row being edited, or a blank one
+  /* The edit form sits above the calendar, and the post being edited is
+     below it, so tapping Edit looked like nothing happened (Rob,
+     2026-12-05). Bring the form into view whenever it opens. */
+  const editRef = useRef(null);
+  const editKey = edit ? (edit.id || `new:${edit.post_date}`) : null;
+  useEffect(() => {
+    if (editKey) setTimeout(() => editRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 30);
+  }, [editKey]);
   const [busy, setBusy] = useState(false);
   const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
   const [openId, setOpenId] = useState(null);   // the post whose card is showing
@@ -204,6 +212,7 @@ export default function ContentCalendarTab() {
 
       {err && <Card style={{ borderColor: T.closed, color: T.closed }}>{err}</Card>}
 
+      <div ref={editRef} style={{ scrollMarginTop: 80 }} />
       {edit && (
         <Card>
           <SectionLabel>{edit.id ? 'Edit post' : 'New post'}</SectionLabel>
