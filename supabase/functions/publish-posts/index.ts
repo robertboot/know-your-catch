@@ -166,6 +166,21 @@ Deno.serve(async (req: Request) => {
     return json({ ok: true, auto_replied: out });
   }
 
+  /* Proves a multi-photo post works without anyone seeing it: builds it
+     UNPUBLISHED on the ReelIntel Page, then deletes it. { test_multi: [urls] } */
+  if (Array.isArray(body.test_multi)) {
+    const tok = await tokenFor('reelintel');
+    const ids: string[] = [];
+    for (const u of body.test_multi as string[]) ids.push((await graph(`${PAGES.reelintel}/photos`, { url: u, published: 'false', access_token: tok }, 'POST')).id);
+    const params: Record<string, string> = { message: 'test - not published', published: 'false', access_token: tok };
+    ids.forEach((id, i) => { params[`attached_media[${i}]`] = JSON.stringify({ media_fbid: id }); });
+    const post = await graph(`${PAGES.reelintel}/feed`, params, 'POST');
+    let deleted = false;
+    try { await graph(post.id, { access_token: tok }, 'DELETE'); deleted = true; } catch { /* reported below */ }
+    for (const id of ids) { try { await graph(id, { access_token: tok }, 'DELETE'); } catch { /* fine */ } }
+    return json({ ok: true, built: post.id, photos: ids.length, deleted });
+  }
+
   /* Harper likes ReelIntel's posts (Rob, 2026-12-08). { harper_like: [post ids] } */
   if (Array.isArray(body.harper_like)) {
     const tok = await tokenFor('harper');
@@ -200,7 +215,7 @@ Deno.serve(async (req: Request) => {
   }
 
   // ---- what is due
-  let q = db.from('marketing_posts').select('id, post_date, channel, body, image_url, title, page')
+  let q = db.from('marketing_posts').select('id, post_date, channel, body, image_url, image_urls, title, page')
     .eq('status', 'approved').in('channel', ['facebook_instagram', 'facebook']);
   q = body.post_id ? q.eq('id', String(body.post_id)) : q.lte('post_date', coastDay());
   const { data: due, error } = await q.order('post_date');
@@ -213,9 +228,24 @@ Deno.serve(async (req: Request) => {
       const page = PAGES[p.page] ? p.page : 'reelintel';
       const pageToken = await tokenFor(page);
       const PAGE_ID = PAGES[page];
-      const r = p.image_url
-        ? await graph(`${PAGE_ID}/photos`, { url: p.image_url, caption: p.body, access_token: pageToken }, 'POST')
-        : await graph(`${PAGE_ID}/feed`, { message: p.body, access_token: pageToken }, 'POST');
+      /* Several photos (Rob, 2026-12-08): each is uploaded unpublished,
+         then one feed post carries them all. One photo posts as before. */
+      const photos: string[] = Array.isArray(p.image_urls) && p.image_urls.length ? p.image_urls : (p.image_url ? [p.image_url] : []);
+      let r: any;
+      if (photos.length > 1) {
+        const ids: string[] = [];
+        for (const u of photos.slice(0, 10)) {
+          const ph = await graph(`${PAGE_ID}/photos`, { url: u, published: 'false', access_token: pageToken }, 'POST');
+          ids.push(ph.id);
+        }
+        const params: Record<string, string> = { message: p.body, access_token: pageToken };
+        ids.forEach((id, i) => { params[`attached_media[${i}]`] = JSON.stringify({ media_fbid: id }); });
+        r = await graph(`${PAGE_ID}/feed`, params, 'POST');
+      } else if (photos.length === 1) {
+        r = await graph(`${PAGE_ID}/photos`, { url: photos[0], caption: p.body, access_token: pageToken }, 'POST');
+      } else {
+        r = await graph(`${PAGE_ID}/feed`, { message: p.body, access_token: pageToken }, 'POST');
+      }
       const postId = r.post_id || r.id;
       const url = `https://www.facebook.com/${postId}`;
       // Only an approved row becomes posted; a second run finds nothing to do.

@@ -39,11 +39,14 @@ const APPROVERS = ['robertb1023@me.com', 'robert@reelintel.ai'];
 
 const iso = (d) => d.toISOString().slice(0, 10);
 const dayLabel = (s) => new Date(s + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
-const blank = (date) => ({ post_date: date || iso(new Date()), page: 'reelintel', channel: 'facebook_instagram', kind: 'other', title: '', body: '', link: '', image_url: '', image_note: '', notes: '' });
+const blank = (date) => ({ post_date: date || iso(new Date()), page: 'reelintel', channel: 'facebook_instagram', kind: 'other', title: '', body: '', link: '', image_url: '', image_urls: [], image_note: '', notes: '' });
 
 // The fields the edit form can change.
-const EDITABLE = ['post_date', 'page', 'channel', 'kind', 'title', 'body', 'link', 'image_url', 'image_note', 'notes'];
-const norm = (v) => (v == null ? '' : String(v).trim() === '' ? '' : v);
+const EDITABLE = ['post_date', 'page', 'channel', 'kind', 'title', 'body', 'link', 'image_urls', 'image_note', 'notes'];
+const norm = (v) => (Array.isArray(v) ? (v.length ? JSON.stringify(v) : '') : v == null ? '' : String(v).trim() === '' ? '' : v);
+/* Every photo on a post (Rob, 2026-12-08: several per post). Older rows
+   carry only image_url. */
+const photosOf = (r) => (Array.isArray(r?.image_urls) && r.image_urls.length ? r.image_urls : (r?.image_url ? [r.image_url] : []));
 
 /* A post for the whole Gulf must not send readers to one state's page.
    Twice on 2026-12-01 a post naming four states linked to Alabama's
@@ -107,7 +110,7 @@ export default function ContentCalendarTab() {
     setUploading(false);
     if (error) { setErr(`Picture did not upload: ${error.message}`); return; }
     const { data } = c.storage.from('marketing').getPublicUrl(name);
-    setEdit((e) => ({ ...e, image_url: data.publicUrl }));
+    setEdit((e) => ({ ...e, image_urls: [...photosOf(e), data.publicUrl].slice(0, 10) }));
   };
 
   const load = useCallback(async () => {
@@ -179,7 +182,8 @@ export default function ContentCalendarTab() {
     const c = client();
     const now = {
       post_date: edit.post_date, page: edit.page || 'reelintel', channel: edit.channel, kind: edit.kind, title: (edit.title || '').trim(),
-      body: edit.body, link: edit.link?.trim() || null, image_url: edit.image_url || null,
+      body: edit.body, link: edit.link?.trim() || null,
+      image_urls: photosOf(edit), image_url: photosOf(edit)[0] || null,
       image_note: edit.image_note?.trim() || null, notes: edit.notes?.trim() || null,
     };
     if (!edit.id) {
@@ -195,12 +199,13 @@ export default function ContentCalendarTab() {
     if (readErr || !live) { setBusy(false); setErr(readErr?.message || 'This post no longer exists.'); return; }
     const clash = changed.filter((k) => norm(live[k]) !== norm(was[k]));
     if (clash.length) {
-      const names = { body: 'the words', link: 'the link', image_url: 'the graphic', post_date: 'the date', title: 'the short name', channel: 'where it goes', kind: 'the kind', image_note: 'the graphic note', notes: 'the notes' };
+      const names = { body: 'the words', link: 'the link', image_url: 'the graphic', image_urls: 'the photos', post_date: 'the date', title: 'the short name', channel: 'where it goes', kind: 'the kind', image_note: 'the graphic note', notes: 'the notes' };
       setBusy(false);
       setErr(`Not saved. While you had this open, someone else changed ${clash.map((k) => names[k] || k).join(' and ')}. Tap Cancel, open the post again to see the latest, then make your change.`);
       return;
     }
     const patch = Object.fromEntries(changed.map((k) => [k, now[k]]));
+    if (changed.includes('image_urls')) patch.image_url = now.image_url;
     const { error } = await c.from('marketing_posts').update(patch).eq('id', edit.id);
     setBusy(false);
     if (error) { setErr(error.message); return; }
@@ -266,19 +271,26 @@ export default function ContentCalendarTab() {
             <label><span style={small}>Link (optional)</span>
               <input style={field} value={edit.link || ''} onChange={(e) => setEdit({ ...edit, link: e.target.value })} /></label>
             <div>
-              <span style={small}>Graphic (optional)</span>
-              {edit.image_url && (
-                <div style={{ marginBottom: 8 }}>
-                  <img src={edit.image_url} alt="" style={{ display: 'block', maxWidth: '100%', maxHeight: 280, borderRadius: 8, border: `1px solid ${T.cardEdge}` }} />
+              <span style={small}>Photos (optional, up to 10; the first one leads)</span>
+              {photosOf(edit).length > 0 && (
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+                  {photosOf(edit).map((u, i) => (
+                    <div key={u + i} style={{ position: 'relative' }}>
+                      <img src={u} alt="" style={{ display: 'block', height: 140, maxWidth: 220, objectFit: 'cover', borderRadius: 8, border: `1px solid ${T.cardEdge}` }} />
+                      <button type="button" aria-label="Remove photo" onClick={() => setEdit({ ...edit, image_urls: photosOf(edit).filter((_, k) => k !== i) })}
+                        style={{ position: 'absolute', top: 4, right: 4, width: 28, height: 28, borderRadius: '50%', border: 'none', background: 'rgba(0,0,0,.7)', color: '#fff', cursor: 'pointer', fontWeight: 900 }}>✕</button>
+                      {i > 0 && <button type="button" aria-label="Move earlier" onClick={() => { const a2 = photosOf(edit).slice(); [a2[i - 1], a2[i]] = [a2[i], a2[i - 1]]; setEdit({ ...edit, image_urls: a2 }); }}
+                        style={{ position: 'absolute', bottom: 4, left: 4, width: 28, height: 28, borderRadius: '50%', border: 'none', background: 'rgba(0,0,0,.7)', color: '#fff', cursor: 'pointer', fontWeight: 900 }}>‹</button>}
+                    </div>
+                  ))}
                 </div>
               )}
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
                 <label style={{ border: `1.5px solid ${T.brass}`, color: T.brass, padding: '10px 14px', borderRadius: 6, fontSize: 16, fontWeight: 600, cursor: 'pointer' }}>
-                  {uploading ? 'Uploading…' : (edit.image_url ? 'Replace graphic' : 'Choose a graphic')}
-                  <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" style={{ display: 'none' }} disabled={uploading}
-                    onChange={(e) => { pickImage(e.target.files?.[0]); e.target.value = ''; }} />
+                  {uploading ? 'Uploading…' : (photosOf(edit).length ? 'Add more photos' : 'Choose photos')}
+                  <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic" style={{ display: 'none' }} disabled={uploading}
+                    onChange={async (e) => { const fs = [...(e.target.files || [])]; e.target.value = ''; for (const f of fs) await pickImage(f); }} />
                 </label>
-                {edit.image_url && <GhostButton onClick={() => setEdit({ ...edit, image_url: '' })} style={{ borderColor: T.cardEdge, color: T.inkMute }}>Remove</GhostButton>}
               </div>
             </div>
             <label><span style={small}>Note about the graphic (optional)</span>
@@ -393,7 +405,11 @@ export default function ContentCalendarTab() {
               <b style={{ color: pageLook(r).color }}>{PAGES[r.page] || PAGES.reelintel}</b> · {CHANNELS[r.channel] || r.channel} · {KINDS[r.kind] || r.kind}{r.title ? ` · ${r.title}` : ''}{r.created_by ? ` · added by ${r.created_by}` : ' · drafted by Claude'}
             </div>
             <div style={{ whiteSpace: 'pre-wrap', color: T.ink, fontSize: 16, lineHeight: 1.5, marginTop: 12, padding: 12, background: T.oceanDeep, borderRadius: 8, overflowWrap: 'anywhere' }}>{r.body}</div>
-            {r.image_url && <img src={r.image_url} alt="" style={{ display: 'block', maxWidth: '100%', maxHeight: 360, borderRadius: 8, marginTop: 10, border: `1px solid ${T.cardEdge}` }} />}
+            {photosOf(r).length > 0 && (
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+                {photosOf(r).map((u) => <img key={u} src={u} alt="" style={{ display: 'block', maxWidth: photosOf(r).length > 1 ? 'calc(50% - 4px)' : '100%', maxHeight: 360, borderRadius: 8, border: `1px solid ${T.cardEdge}` }} />)}
+              </div>
+            )}
             {r.link && <div style={{ fontSize: 14, marginTop: 8, overflowWrap: 'anywhere' }}><span style={{ color: T.inkMute }}>Link: </span><a href={r.link} target="_blank" rel="noreferrer" style={{ color: T.brass }}>{r.link}</a></div>}
             {r.image_note && <div style={{ fontSize: 14, marginTop: 4, color: T.inkMute }}>Graphic note: {r.image_note}</div>}
             {r.notes && <div style={{ fontSize: 14, marginTop: 4, color: T.inkMute }}>Notes: {r.notes}</div>}
@@ -414,7 +430,7 @@ export default function ContentCalendarTab() {
                   if (url !== null) setStatus(r, 'posted', { posted_url: url.trim() || null });
                 }}>Mark as posted</GhostButton>
               )}
-              {r.status !== 'posted' && <GhostButton disabled={busy} onClick={() => { setErr(''); setEdit({ ...r, link: r.link || '', image_url: r.image_url || '', image_note: r.image_note || '', notes: r.notes || '', _orig: { ...r } }); }} style={{ borderColor: T.cardEdge, color: T.ink }}>Edit</GhostButton>}
+              {r.status !== 'posted' && <GhostButton disabled={busy} onClick={() => { setErr(''); setEdit({ ...r, link: r.link || '', image_url: r.image_url || '', image_urls: photosOf(r), image_note: r.image_note || '', notes: r.notes || '', _orig: { ...r } }); }} style={{ borderColor: T.cardEdge, color: T.ink }}>Edit</GhostButton>}
               {r.status === 'draft' && <GhostButton disabled={busy} onClick={() => setStatus(r, 'skipped')} style={{ borderColor: T.cardEdge, color: T.inkMute }}>Skip</GhostButton>}
               {r.status !== 'posted' && <GhostButton disabled={busy} onClick={() => remove(r)} style={{ borderColor: T.cardEdge, color: T.inkMute }}>Delete</GhostButton>}
             </div>
@@ -527,14 +543,14 @@ function NewsletterCard({ day, n, WATER, onClose, onSaved }) {
     const realHarper = (sameDay || []).find((r) => r.page === 'harper');
     let drafted = 0;
     if (placeholder) {
-      const { error: e1 } = await c.from('marketing_posts').update({ title: `Featured catch: ${h}`, body: reelBody, image_url: url, link: 'https://reelintel.ai/alerts' }).eq('id', placeholder.id);
+      const { error: e1 } = await c.from('marketing_posts').update({ title: `Featured catch: ${h}`, body: reelBody, image_url: url, image_urls: [url], link: 'https://reelintel.ai/alerts' }).eq('id', placeholder.id);
       if (!e1) drafted++;
     } else if (!realReel) {
-      const { error: e1 } = await c.from('marketing_posts').insert({ post_date: friday, page: 'reelintel', channel: 'facebook_instagram', kind: 'catch', status: 'draft', title: `Featured catch: ${h}`, body: reelBody, image_url: url, link: 'https://reelintel.ai/alerts' });
+      const { error: e1 } = await c.from('marketing_posts').insert({ post_date: friday, page: 'reelintel', channel: 'facebook_instagram', kind: 'catch', status: 'draft', title: `Featured catch: ${h}`, body: reelBody, image_url: url, image_urls: [url], link: 'https://reelintel.ai/alerts' });
       if (!e1) drafted++;
     }
     if (!realHarper) {
-      const { error: e2 } = await c.from('marketing_posts').insert({ post_date: friday, page: 'harper', channel: 'facebook', kind: 'catch', status: 'draft', title: `Harper: congrats, ${h}`, body: harperBody, image_url: url });
+      const { error: e2 } = await c.from('marketing_posts').insert({ post_date: friday, page: 'harper', channel: 'facebook', kind: 'catch', status: 'draft', title: `Harper: congrats, ${h}`, body: harperBody, image_url: url, image_urls: [url] });
       if (!e2) drafted++;
     }
     setBusy(false);
