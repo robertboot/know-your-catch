@@ -195,7 +195,7 @@ function TripCard({ trip, setTrip, home, adding, setAdding, sz, fill = false }) 
                    ...(fill ? { flex: '1 1 auto', minHeight: 0, overflowY: 'auto', boxSizing: 'border-box' } : null) }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <div style={{ ...sideHeading, marginBottom: 0, flex: '1 1 auto' }}>
-          Your trip <span style={{ color: T.warn, fontSize: 10.5, letterSpacing: 1 }}>BETA</span>
+          Your trip
         </div>
         <button type="button" onClick={() => setAdding(!adding)}
                 style={btn(adding ? { borderColor: T.warn, color: T.warn } : { borderColor: T.brass, color: T.brass })}>
