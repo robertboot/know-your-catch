@@ -72,6 +72,10 @@ Posts live in the `marketing_posts` table. Rob approves; nobody else can.
   and refuses to overwrite a newer change, but do not rely on that.
 - Changing an approved post's words, link or graphic puts it back to
   "needs approval". Say so when you do it.
+- **Approved means it posts.** An approved post goes out automatically at
+  8:03 AM Central on its date (`publish-posts-daily`). Never switch that
+  job off without Rob's OK; if it is ever off, say so every time a post
+  is approved (Rob, 2026-12-08).
 
 ## The weekly newsletter
 Rob approves every edition. Nothing auto-approves and nothing is sent
