@@ -201,6 +201,14 @@ async function handle(req: Request): Promise<Response> {
 
   const db = db0;
   const week = weekStart();
+  // The email's chlorophyll picture: the flat 12-day stack when it exists,
+  // else the 8-day picture it replaced (2026-12-08).
+  let chlEmailUrl = `${URL_}/storage/v1/object/public/ocean-maps/chl-latest.png`;
+  try {
+    const u = `${URL_}/storage/v1/object/public/ocean-maps/chl-email.jpg`;
+    const h = await fetch(u, { method: 'HEAD' });
+    if (h.ok) chlEmailUrl = `${u}?w=${week}`;
+  } catch { /* keep the fallback */ }
 
   // Already built this week? Regenerating a SENT edition is never right —
   // the mail is out, and a new draft under the same key would suggest it
@@ -488,7 +496,10 @@ async function handle(req: Request): Promise<Response> {
     stale_coverage: staleCoverage, total_rows: (regs || []).length,
     refresh_started: refreshStarted,
     satellite: {
-      chl: `${URL_}/storage/v1/object/public/ocean-maps/chl-latest.png`,
+      // The 12-day VIIRS stack, flattened for email (chl_composite.py ->
+      // refresh-ocean-maps). ?w= makes each week a new address so mail
+      // clients do not show last week's cached picture.
+      chl: chlEmailUrl,
       sst: `${URL_}/storage/v1/object/public/ocean-maps/sst-latest.png`,
     },
   };
@@ -998,7 +1009,7 @@ function renderHtml(p: any, best: Day | undefined): string {
       <td width="50%" valign="top" style="padding-right:7px;">
         <img src="${esc(p.satellite.chl)}" width="278" alt="Chlorophyll, northern Gulf" style="display:block;width:100%;height:auto;border-radius:12px;border:1px solid ${EDGE};">
         <div style="font-family:${F};font-size:15px;font-weight:bold;color:${INK};padding-top:8px;">Chlorophyll</div>
-        <div style="font-family:${F};font-size:12px;color:${SOFT};padding-top:2px;">NOAA CoastWatch, 8-day composite</div>
+        <div style="font-family:${F};font-size:12px;color:${SOFT};padding-top:2px;">${/chl-email/.test(p.satellite.chl) ? 'NOAA-20 and NOAA-21 satellites, 12-day composite' : 'NOAA CoastWatch, 8-day composite'}</div>
       </td>
       <td width="50%" valign="top" style="padding-left:7px;">
         <img src="${esc(p.satellite.sst)}" width="278" alt="Sea surface temperature, northern Gulf" style="display:block;width:100%;height:auto;border-radius:12px;border:1px solid ${EDGE};">

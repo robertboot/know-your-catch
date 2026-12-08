@@ -387,6 +387,17 @@ Deno.serve(async (req: Request) => {
       const { error } = await put(path, BLANK_PNG);
       if (error) throw new Error(`upload ${path}: ${error.message}`);
     }
+    // The newsletter's flat copy of the same stack (chl_composite.py).
+    // Optional: an older ocean-data branch without it changes nothing.
+    try {
+      const er = await fetch(`${COMPOSITE}/chl-composite-email.jpg?t=${stamp}`);
+      if (er.ok) {
+        const eb = new Uint8Array(await er.arrayBuffer());
+        if (eb.byteLength > 20_000 && eb[0] === 0xff && eb[1] === 0xd8) {
+          await db.storage.from(BUCKET).upload('chl-email.jpg', eb, { contentType: 'image/jpeg', upsert: true, cacheControl: '3600' });
+        }
+      }
+    } catch { /* the email falls back to the 8-day picture */ }
     published += 1;
     const info = {
       ok: true, bytes: bytes.byteLength,

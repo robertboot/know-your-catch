@@ -154,6 +154,19 @@ def main(out_dir):
         "skipped": skipped,
     }
     (out / f"{NAME}.json").write_text(json.dumps(meta, indent=1) + "\n")
+
+    # The newsletter's copy (Gulf only): small, flat, no see-through. The
+    # email used NOAA's 8-day MODIS picture, which in early December was
+    # mostly cloud holes - a few specks on black (Rob, 2026-12-08). This is
+    # the same 12-day stack the app shows, on the email's own background,
+    # 900 px wide, as a JPEG so it is a fraction of the 2 MB map layer.
+    if NAME == "chl-composite":
+        bg = Image.new("RGBA", canvas.size, (11, 22, 38, 255))
+        bg.alpha_composite(canvas)
+        w = 900
+        email = bg.convert("RGB").resize((w, round(canvas.size[1] * w / canvas.size[0])), Image.LANCZOS)
+        email.save(out / "chl-composite-email.jpg", quality=82, optimize=True, progressive=True)
+        print(f"wrote chl-composite-email.jpg {email.size} {(out / 'chl-composite-email.jpg').stat().st_size // 1024} KB")
     size_kb = (out / f"{NAME}.png").stat().st_size // 1024
     print(f"wrote {NAME}.png {canvas.size} {size_kb} KB · {len(used)} passes · covers {meta['covers_pct']}% · skipped {len(skipped)}")
 

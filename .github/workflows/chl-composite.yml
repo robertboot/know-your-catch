@@ -58,6 +58,7 @@ jobs:
           git config user.name "reelintel-bot"
           git config user.email "bot@reelintel.ai"
           git add chl-composite.png chl-composite.json vercel.json
+          git add chl-composite-email.jpg 2>/dev/null || true
           git add chl-composite-wide.png chl-composite-wide.json 2>/dev/null || true
           git commit -q -m "chlorophyll composite $(date -u +%FT%H:%MZ)"
           git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ocean-data
