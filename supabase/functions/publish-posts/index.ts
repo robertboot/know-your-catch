@@ -113,7 +113,7 @@ Deno.serve(async (req: Request) => {
             const pageReplied = (c.comments?.data || []).some((r: any) => r.from?.id === PAGES[page as keyof typeof PAGES]);
             const byPage = c.from?.id === PAGES[page as keyof typeof PAGES];
             if (byPage) continue;
-            list.push({ post: (post.message || '').slice(0, 60), post_url: post.permalink_url, at: c.created_time,
+            list.push({ id: c.id, post: (post.message || '').slice(0, 60), post_url: post.permalink_url, at: c.created_time,
                         from: c.from?.name || '(name hidden by Facebook)', comment: c.message, replied: pageReplied });
           }
         }
@@ -121,6 +121,20 @@ Deno.serve(async (req: Request) => {
       } catch (e) { out[page] = { error: (e as Error).message }; }
     }
     return json({ ok: true, comments: out });
+  }
+
+  /* Reply to comments as the Page. Only words Rob has OK'd go here:
+     { reply: [{ page: 'reelintel'|'harper', comment_id, message }] }. */
+  if (Array.isArray(body.reply)) {
+    const done: unknown[] = [];
+    for (const r of body.reply as any[]) {
+      try {
+        const tok = await tokenFor(String(r.page || 'reelintel'));
+        const j = await graph(`${r.comment_id}/comments`, { access_token: tok, message: String(r.message || '').slice(0, 2000) }, 'POST');
+        done.push({ comment_id: r.comment_id, ok: true, id: j.id });
+      } catch (e) { done.push({ comment_id: r.comment_id, ok: false, error: (e as Error).message }); }
+    }
+    return json({ ok: true, replies: done });
   }
 
   if (body.check_pages) {
