@@ -75,3 +75,6 @@ verify_jwt = false
 
 [functions.daily-activity]
 verify_jwt = false
+
+[functions.draft-season-posts]
+verify_jwt = false

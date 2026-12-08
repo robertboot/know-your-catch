@@ -512,10 +512,34 @@ function NewsletterCard({ day, n, WATER, onClose, onSaved }) {
     const { error } = await c.from('newsletter_spotlight').insert({
       image_url: url, alt: headline.trim(), headline: headline.trim(), body: body.trim(), used_week: n.wk,
     });
+    if (error) { setBusy(false); setMsg(`Not saved: ${error.message}`); return; }
+    /* The same PB drafts that Friday's posts (Rob, 2026-12-08): ReelIntel's
+       featured catch with the photo, and Harper's congrats. A placeholder
+       "NEEDS YOUR CATCH" draft that day is filled in; an existing real post
+       is left alone. Drafts only - Rob approves. */
+    const friday = (() => { const d = new Date(day + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + 4); return d.toISOString().slice(0, 10); })();
+    const h = headline.trim(), b = body.trim();
+    const reelBody = `New PB! 🎣\n\n${h}${b ? `\n\n${b}` : ''}\n\nSend us yours and we may feature it here and in Monday's newsletter.\n\n📬 Want regulation alerts for your water every Monday? Free, for the state you fish: https://reelintel.ai/alerts`;
+    const harperBody = `Huge congrats! 🎣 ${h}${b ? `\n\n${b}` : ''}\n\nSend me your catches and I'll share the best ones here.`;
+    const { data: sameDay } = await c.from('marketing_posts').select('id, page, kind, status, title').eq('post_date', friday).eq('kind', 'catch');
+    const placeholder = (sameDay || []).find((r) => r.page !== 'harper' && r.status === 'draft' && /NEEDS YOUR CATCH/i.test(r.title || ''));
+    const realReel = (sameDay || []).find((r) => r.page !== 'harper' && !/NEEDS YOUR CATCH/i.test(r.title || ''));
+    const realHarper = (sameDay || []).find((r) => r.page === 'harper');
+    let drafted = 0;
+    if (placeholder) {
+      const { error: e1 } = await c.from('marketing_posts').update({ title: `Featured catch: ${h}`, body: reelBody, image_url: url, link: 'https://reelintel.ai/alerts' }).eq('id', placeholder.id);
+      if (!e1) drafted++;
+    } else if (!realReel) {
+      const { error: e1 } = await c.from('marketing_posts').insert({ post_date: friday, page: 'reelintel', channel: 'facebook_instagram', kind: 'catch', status: 'draft', title: `Featured catch: ${h}`, body: reelBody, image_url: url, link: 'https://reelintel.ai/alerts' });
+      if (!e1) drafted++;
+    }
+    if (!realHarper) {
+      const { error: e2 } = await c.from('marketing_posts').insert({ post_date: friday, page: 'harper', channel: 'facebook', kind: 'catch', status: 'draft', title: `Harper: congrats, ${h}`, body: harperBody, image_url: url });
+      if (!e2) drafted++;
+    }
     setBusy(false);
-    if (error) { setMsg(`Not saved: ${error.message}`); return; }
     setFile(null); setHeadline(''); setBody('');
-    setMsg('Saved. Editions not yet approved pick it up at the next build (Sunday 6 PM or Monday 5:45 AM).');
+    setMsg(`Saved. Editions not yet approved pick it up at the next build (Sunday 6 PM or Monday 5:45 AM).${drafted ? ` ${drafted} Facebook post${drafted === 1 ? '' : 's'} drafted for Friday ${friday.slice(5)} - approve ${drafted === 1 ? 'it' : 'them'} in the calendar.` : ''}`);
     onSaved();
   };
   return (

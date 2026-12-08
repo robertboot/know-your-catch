@@ -304,6 +304,8 @@ async function handle(req: Request): Promise<Response> {
       notes: r.notes,
       kind: edge.kind,
       days_away: edge.days,
+      // The calendar date of the change, for draft-season-posts.
+      on: new Date(now + edge.days * 86400000).toISOString().slice(0, 10),
     };
   }).filter(Boolean) as Array<Record<string, unknown>>;
 

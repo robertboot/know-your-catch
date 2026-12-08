@@ -20,6 +20,7 @@ Times are UTC (Central is UTC-6 in winter, UTC-5 in summer).
 | regs-auto-update-hourly | 17 6,18 * * * | Regulation updater (twice a day despite the name) |
 | scan-regulation-alerts-daily | 23 13 * * * | Regulation alert scan |
 | weekly-report-generate-<water> x6 | 0-5 0 * * 1 | Newsletter drafts, Sunday 6 PM CT |
+| draft-season-posts | 0 1 * * 1 | Drafts Monday's "This week on the water" (ReelIntel) and Tuesday's (Harper) from the newsletter's verified season changes, Sunday 7 PM CT. Drafts only. |
 | weekly-report-monday-<water> x6 | 45-50 11 * * 1 | Rebuild drafts still unapproved, Monday 5:45 AM CT. No auto-approve. |
 | weekly-report-send-monday | 0 12 * * 1 | Sends APPROVED editions only, Monday 6 AM CT |
 
