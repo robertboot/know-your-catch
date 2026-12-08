@@ -123,6 +123,49 @@ Deno.serve(async (req: Request) => {
     return json({ ok: true, comments: out });
   }
 
+  /* Auto-reply to SIMPLE comments only (Rob, 2026-12-08): congratulations,
+     thanks, wow/nice, emojis, a sticker or photo with no words. Anything
+     with a question mark, a link, a number, or more than 60 characters is
+     left for Rob. Last 7 days only, never twice (fb_auto_replies), and the
+     replies are fixed, plain thank-yous: nothing that claims a fact. */
+  if (body.auto_reply) {
+    const SIMPLE = /^(?:[\s!.❤️🔥🎣🙌👏💪👍😀-🙏🐟🎉✨⭐]*|(?:wow|nice|great|awesome|congrat\w*|congratulations|attagirl|attaboy|way to go|well done|beautiful|sweet|yay|amazing|good job|great catch|nice catch|nice fish|what a catch|beast|stud|monster|love it|thank\w*|lol|haha\w*|whahoo\w*|wahoo\w*)[\s\w!.,'’❤️🔥🎣🙌👏💪👍🎉✨⭐-]*)$/iu;
+    const isSimple = (t: string) => {
+      const m = (t || '').trim();
+      if (m.length > 60 || /[?]|https?:|www\.|\d/.test(m)) return false;
+      return m === '' || SIMPLE.test(m);
+    };
+    const REPLIES = ['Thank you! 🎣', 'Thanks so much!', 'Appreciate it! 🎣', '🙌🎣', 'Thank you!'];
+    const weekAgo = Date.now() - 7 * 86400_000;
+    const { data: done } = await db.from('fb_auto_replies').select('comment_id');
+    const seen = new Set((done || []).map((d: any) => d.comment_id));
+    const out: unknown[] = [];
+    let k = 0;
+    for (const page of Object.keys(PAGES)) {
+      const pid = PAGES[page as keyof typeof PAGES];
+      try {
+        const tok = await tokenFor(page);
+        const feed = await graph(`${pid}/feed`, { access_token: tok, limit: '25',
+          fields: 'id,comments.limit(50){id,created_time,message,from,comments.limit(10){from}}' });
+        for (const post of feed.data || []) {
+          for (const c of post.comments?.data || []) {
+            if (c.from?.id === pid || seen.has(c.id)) continue;
+            if (new Date(c.created_time).getTime() < weekAgo) continue;
+            if ((c.comments?.data || []).some((r: any) => r.from?.id === pid)) continue;
+            if (!isSimple(c.message || '')) continue;
+            const reply = c.message?.trim() ? REPLIES[k++ % REPLIES.length] : '🙌🎣';
+            try {
+              const j = await graph(`${c.id}/comments`, { access_token: tok, message: reply }, 'POST');
+              await db.from('fb_auto_replies').insert({ page, comment_id: c.id, comment: c.message || '', reply, reply_id: j.id });
+              out.push({ page, comment: c.message || '(photo)', reply, ok: true });
+            } catch (e) { out.push({ page, comment: c.message, ok: false, error: (e as Error).message }); }
+          }
+        }
+      } catch (e) { out.push({ page, ok: false, error: (e as Error).message }); }
+    }
+    return json({ ok: true, auto_replied: out });
+  }
+
   /* Reply to comments as the Page. Only words Rob has OK'd go here:
      { reply: [{ page: 'reelintel'|'harper', comment_id, message }] }. */
   if (Array.isArray(body.reply)) {

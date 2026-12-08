@@ -115,6 +115,12 @@ Deno.serve(async (req: Request) => {
     }
   } catch { notSent.push('Could not check Facebook comments'); }
 
+  // ---- simple comments the server answered by itself today
+  try {
+    const { data: ar } = await db.from('fb_auto_replies').select('page').gte('created_at', new Date(`${today}T06:00:00Z`).toISOString());
+    if ((ar || []).length) sent.push(`Facebook: auto-replied to ${ar!.length} simple comment${ar!.length === 1 ? '' : 's'}`);
+  } catch { /* table optional */ }
+
   // ---- Monday's featured catch, on the weekend
   if (dow === 6 || dow === 0) {
     const { data: spot } = await db.from('newsletter_spotlight').select('id').is('used_week', null).limit(1);
