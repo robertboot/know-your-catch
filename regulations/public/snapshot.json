@@ -551,7 +551,7 @@
    "bag": 5,
    "boat": null,
    "notes": "Minimum 14 in total length. Harvest is prohibited statewide November 1-30.",
-   "verified": "2026-10-31",
+   "verified": "2026-12-05",
    "source": "https://admincode.legislature.state.al.us/administrative-code/220-3-.30",
    "status": "open",
    "opens": null
@@ -1061,7 +1061,7 @@
    "bag": 5,
    "boat": null,
    "notes": "Minimum 14 in total length. Harvest is prohibited statewide November 1-30.",
-   "verified": "2026-10-31",
+   "verified": "2026-12-05",
    "source": "https://admincode.legislature.state.al.us/administrative-code/220-3-.30",
    "status": "open",
    "opens": null
@@ -1493,10 +1493,10 @@
    "season": "Open through Dec 31, 2026. Closed Jan 1, 2027 – Jun 30, 2027, and Jan 1 – Jun 30 every year after.",
    "min": 24,
    "max": null,
-   "bag": 1,
-   "boat": 2,
-   "notes": "The Feb 1 – Mar 31 closure seaward of 20 fathoms was removed Oct 2026 (Amendment 62). From Jan 1, 2027 black grouper, scamp, yellowmouth and yellowfin grouper are closed Jan 1 – Jun 30 every year (50 CFR 622.34(h)); bag limit zero during the closure.",
-   "verified": "2026-12-04",
+   "bag": 4,
+   "boat": null,
+   "notes": "No black-grouper limit of its own: counts in the 4-per-person grouper aggregate (no more than 2 gag and 2 red), 24 in minimum total length (50 CFR 622.37/622.38). Zero for captain and crew of for-hire vessels. The Feb 1 – Mar 31 closure seaward of 20 fathoms was removed Oct 2026. From Jan 1, 2027 black grouper, scamp, yellowmouth and yellowfin grouper are closed Jan 1 – Jun 30 every year (50 CFR 622.34(h)).",
+   "verified": "2026-12-05",
    "source": "https://www.ecfr.gov/current/title-50/chapter-VI/part-622/subpart-B/section-622.34",
    "status": "open",
    "opens": null
@@ -2546,7 +2546,7 @@
    "bag": null,
    "boat": 2,
    "notes": "Limits are per VESSEL per day/trip, not per angler, and vary by permit type: HMS Angling (private vessels) = 2 bluefin tuna (27\"-<73\" CFL), of which only 1 may be a large school/small medium (47\"-<73\"); HMS Charter/Headboat when fishing recreationally = 3 fish (same size restriction); headboats = 6 fish (same size restriction) per a NOAA-provided table dated May 27, 2026. No more than one day's limit may be landed regardless of trip length. Trophy (≥73\" CFL) retention is prohibited in all regions for the rest of 2026 (Southern New England closed July 3, 2026; Gulf of Maine closed Aug 4, 2026 — the last open trophy area). Bluefin cannot be retained if a hammerhead shark is aboard or has been offloaded. These NOAA HMS rules apply uniformly to South Atlantic federal waters (all Atlantic management areas except Gulf of America, where targeted bluefin fishing is prohibited).",
-   "verified": "2026-08-05",
+   "verified": "2026-12-05",
    "source": "https://www.fisheries.noaa.gov/atlantic-highly-migratory-species/recreational-atlantic-bluefin-tuna-fishery-statuses-and-bag",
    "status": "open",
    "opens": null
@@ -3791,7 +3791,7 @@
    "bag": null,
    "boat": 2,
    "notes": "Atlantic bluefin tuna is a federal HMS species — NOAA Fisheries regulations apply uniformly in Florida Atlantic state waters (FWC does not set separate state limits). As of June 1, 2026, private vessels with HMS Angling permits may retain 2 bluefin tuna per vessel per day/trip measuring 27 in. to <73 in. curved fork length (CFL), of which only 1 may be a large school/small medium fish (47–<73 in.). Charter/headboats have higher vessel limits (3 fish; headboats 6 fish) under the same size rules. Fish <27 in. must be released. Retention of 'trophy' bluefin (≥73 in. CFL) is currently closed in ALL trophy areas nationwide for the remainder of 2026 (Gulf of Maine area closed Aug 4, 2026, following earlier closures elsewhere), so no giant/trophy bluefin may be kept anywhere, including off Florida's Atlantic coast, at this time. Limits are per vessel, not per angler, and apply regardless of trip length. NOAA may adjust or close the fishery further later in 2026.",
-   "verified": "2026-08-05",
+   "verified": "2026-12-05",
    "source": "https://www.fisheries.noaa.gov/action/retention-limit-adjustment-atlantic-bluefin-tuna-angling-category-fishery-2",
    "status": "open",
    "opens": null
@@ -4010,16 +4010,16 @@
    "s": "golden_tilefish",
    "j": "fl_atlantic",
    "sector": "all",
-   "season": "Closed in federal Atlantic waters Mar 27, 2026 – Dec 31, 2026; Atlantic state waters open year-round.",
+   "season": "Open year-round in Atlantic state waters (federal Atlantic waters have their own closure - see notes)",
    "min": null,
    "max": null,
    "bag": 1,
    "boat": null,
-   "notes": "No minimum size. 1 per person inside the 3-fish grouper and tilefish aggregate. Golden tilefish live in deep water, which off the Atlantic coast is federal water, so the federal closure is the one that matters in practice.",
-   "verified": "2026-12-01",
+   "notes": "No minimum size. 1 per person inside the 3-fish grouper and tilefish aggregate. Golden tilefish live in deep water, which off the Atlantic coast is federal water: federal waters are closed Mar 27 – Dec 31, 2026 and are expected to reopen Jan 1, 2027.",
+   "verified": "2026-12-05",
    "source": "https://myfwc.com/fishing/saltwater/recreational/tilefish/",
-   "status": "upcoming",
-   "opens": "2027-01-01"
+   "status": "open",
+   "opens": null
   },
   {
    "s": "goliath_grouper",
@@ -4496,7 +4496,7 @@
    "bag": 1,
    "boat": null,
    "notes": "Open only under Florida's Exempted Fishing Permit, and you must carry a copy of it. Private anglers 16 and older must declare the trip in FWC's Atlantic Red Snapper Reporting System before leaving the dock; an undeclared trip may not keep red snapper. A paying customer on a for-hire trip does not declare, but the boat must be signed up in the Atlantic For-Hire Reef Fish Registry. No minimum size; 1 per person; for-hire captain and crew may keep none. Covers Florida Atlantic state and federal waters.",
-   "verified": "2026-11-30",
+   "verified": "2026-12-05",
    "source": "https://myfwc.com/fishing/saltwater/recreational/atlantic-red-snapper/",
    "status": "open",
    "opens": null
@@ -5756,7 +5756,7 @@
    "bag": 5,
    "boat": null,
    "notes": "Minimum 14 in total length. The closure covers gulf, southern, summer and fringed flounder.",
-   "verified": "2026-10-31",
+   "verified": "2026-12-05",
    "source": "https://myfwc.com/fishing/saltwater/recreational/flounder/",
    "status": "open",
    "opens": null
@@ -6476,7 +6476,7 @@
    "bag": 5,
    "boat": null,
    "notes": "Minimum 14 in total length. The closure covers gulf, southern, summer and fringed flounder.",
-   "verified": "2026-10-31",
+   "verified": "2026-12-05",
    "source": "https://myfwc.com/fishing/saltwater/recreational/flounder/",
    "status": "open",
    "opens": null
