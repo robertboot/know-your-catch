@@ -13,6 +13,10 @@
    already has a season post on that Page, and skips a week with nothing
    changing.
 
+   Also drafts Thursday's app-feature post (Rob, 2026-12-08: "we need to
+   promote the functions of the app"), rotating through FEATURES below.
+   Only features that are live for everyone; nothing in beta.
+
    Auth: x-cron-secret = CRON_SECRET. Body: {} (or { dry_run: true }).
 */
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
@@ -25,6 +29,25 @@ const nice = (iso: string) => new Date(iso + 'T12:00:00Z').toLocaleDateString('e
 const TZ = 'America/Chicago';
 const ymd = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 const weekStart = (now: Date) => { const d = new Date(now); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() - 4 + 7) % 7)); return d.toISOString().slice(0, 10); };
+
+const APP = 'https://apps.apple.com/app/reelintel/id6785558103';
+const IMG = (f: string) => `https://www.reelintel.ai/brand/${f}`;
+export const FEATURES = [
+  { key: 'fish-id', title: 'App: Fish ID', image: IMG('fish_scan_bg.jpg'),
+    body: `Not sure what you just caught? 📸\n\nSnap a photo in ReelIntel and it suggests the species, then shows whether you can keep it in your waters: season, size and bag limit. It works offshore with no signal.\n\nFish ID is in beta, so always confirm the species yourself.` },
+  { key: 'regs', title: 'App: rules with no signal', image: IMG('regulations-hero.jpg'),
+    body: `No bars 40 miles out? Your rules still work. 📵🎣\n\nReelIntel keeps the season, size and bag limits for your waters on your phone, so you can check before a fish goes in the box, signal or not.` },
+  { key: 'when', title: 'App: When are you going?', image: IMG('trip-planning-banner.jpg'),
+    body: `Which day this week is worth the run? 🌊\n\nReelIntel grades the next 10 days for your waters from wind, gusts and seas, so you can see the good day before you plan around it. Tap a day for the full forecast.` },
+  { key: 'maps', title: 'App: sea temp and color maps', image: IMG('hero-tuna.png'),
+    body: `Find the edge before you leave the dock. 🎣\n\nReelIntel shows sea temperature and water color from NOAA satellites across the Gulf and up the Atlantic coast, with the temperature breaks drawn as lines so you can see where the water changes fast.` },
+  { key: 'spots', title: 'App: suggested spots', image: IMG('trip-planning-banner.jpg'),
+    body: `Where to point the boat. 📍\n\nReelIntel suggests spots where a temperature break lines up with a color change, a drop-off or current, ranked and numbered on the map, each with coordinates you can steer for.` },
+  { key: 'log', title: 'App: logbook and PBs', image: IMG('reelintel-new-pb.png'),
+    body: `Every catch, remembered. 🏆\n\nLog your catches in ReelIntel with a photo, size and spot, and it keeps your personal bests for you. Beat one and you'll know it.` },
+  { key: 'alerts', title: 'App: weekly alerts', image: IMG('newsletter-hero.jpg'),
+    body: `What's opening and closing in your water this week, every Monday. 📬\n\nFree regulation alerts by email for the state you fish, with the week's forecast and satellite maps: https://reelintel.ai/alerts` },
+];
 
 Deno.serve(async (req: Request) => {
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
@@ -56,7 +79,21 @@ Deno.serve(async (req: Request) => {
     }
   }
   const items = [...groups.values()].sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : a.species.localeCompare(b.species)));
-  if (!items.length) return json({ ok: true, monday, drafted: [], note: 'nothing opens or closes that week' });
+  // ---- Thursday's app-feature post, rotating weekly
+  const thursday = addDays(monday, 3);
+  const weekNo = Math.floor(new Date(thursday + 'T12:00:00Z').getTime() / (7 * 86400000));
+  const f = FEATURES[weekNo % FEATURES.length];
+  const featureBody = `${f.body}\n\nGet ReelIntel free on the App Store: ${APP}`;
+  const featureDone: unknown[] = [];
+  if (!body.dry_run) {
+    const { data: ex } = await db.from('marketing_posts').select('id').eq('post_date', thursday).eq('page', 'reelintel').eq('kind', 'app').limit(1);
+    if (!(ex || []).length) {
+      const { error: fe } = await db.from('marketing_posts').insert({ post_date: thursday, page: 'reelintel', channel: 'facebook_instagram', kind: 'app', status: 'draft',
+        title: `${f.title} (auto-drafted)`, body: featureBody, image_url: f.image, link: APP });
+      featureDone.push({ page: 'reelintel', post_date: thursday, feature: f.key, ok: !fe, error: fe?.message });
+    } else featureDone.push({ post_date: thursday, skipped: 'an app post already exists that day' });
+  }
+  if (!items.length) return json({ ok: true, monday, drafted: featureDone, note: 'nothing opens or closes that week', feature: f.key });
 
   const lines = items.map((g) => `• ${g.species} ${g.kind === 'opens' ? 'OPENS' : 'CLOSES'} ${nice(g.on)}: ${[...g.waters].sort().join(', ')}`);
   const reel = `This week on the water 🎣\n\n${lines.join('\n')}\n\nFull details for your water: https://www.reelintel.ai/regulations/?ref=fb\n\n📬 Want this for your water every Monday? Free regulation alerts by email, for the state you fish: https://reelintel.ai/alerts`;
@@ -77,5 +114,5 @@ Deno.serve(async (req: Request) => {
     });
     drafted.push({ page: p.page, post_date: p.post_date, ok: !insErr, error: insErr?.message });
   }
-  return json({ ok: true, monday, drafted });
+  return json({ ok: true, monday, drafted: [...drafted, ...featureDone] });
 });

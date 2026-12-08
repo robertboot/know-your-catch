@@ -16,7 +16,7 @@ import { T } from '../theme.js';
 import { Card, GhostButton, SectionLabel } from '../components.jsx';
 import { client } from '../supabase-client.js';
 
-const KINDS = { season: 'Season change', keep: 'Can I keep it?', catch: 'Featured catch', other: 'Other' };
+const KINDS = { season: 'Season change', keep: 'Can I keep it?', catch: 'Featured catch', app: 'App feature', other: 'Other' };
 const PAGES = { reelintel: 'ReelIntel Page', harper: 'Harper Wells Page' };
 /* Which Page a post goes to, shown as the chip's fill. The left stripe is
    the status. Harper's colour is one no status uses: on 2026-12-04 her
