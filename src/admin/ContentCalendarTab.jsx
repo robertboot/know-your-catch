@@ -86,6 +86,12 @@ export default function ContentCalendarTab() {
   const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
   const [openId, setOpenId] = useState(null);   // the post whose card is showing
   const [uploading, setUploading] = useState(false);
+  /* Newsletter cards (Rob, 2026-12-08): every Monday shows a yellow card
+     for that week's email - its editions' status and the featured PB
+     photo, which can be added here. */
+  const [emails, setEmails] = useState([]);
+  const [spots, setSpots] = useState([]);
+  const [newsDay, setNewsDay] = useState(null);   // the Monday whose newsletter card is open
 
   /* The graphic goes to the public `marketing` bucket and its address is
      kept on the post. A new name every time, so replacing a picture
@@ -112,6 +118,12 @@ export default function ContentCalendarTab() {
     setMe((sess?.session?.user?.email || '').toLowerCase());
     const { data, error } = await c.from('marketing_posts').select('*').order('post_date', { ascending: true }).limit(400);
     if (error) setErr(error.message); else setRows(data || []);
+    const since = new Date(Date.now() - 120 * 86400_000).toISOString().slice(0, 10);
+    const [{ data: em }, { data: sp }] = await Promise.all([
+      c.from('weekly_emails').select('jurisdiction_id, week_start, status, sent_at, recipient_count').gte('week_start', since),
+      c.from('newsletter_spotlight').select('*').order('created_at', { ascending: false }).limit(60),
+    ]);
+    setEmails(em || []); setSpots(sp || []);
     setLoading(false);
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -140,6 +152,19 @@ export default function ContentCalendarTab() {
   const open = rows.find((r) => r.id === openId) || null;
   const shiftMonth = (n) => setMonth((m) => new Date(m.getFullYear(), m.getMonth() + n, 1));
   const waiting = rows.filter((r) => r.status === 'draft').length;
+  // The newsletter is labelled by the Thursday before the Monday it sends.
+  const weekKey = (mondayIso) => { const d = new Date(mondayIso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 4); return d.toISOString().slice(0, 10); };
+  const newsFor = (mondayIso) => {
+    const wk = weekKey(mondayIso);
+    const eds = emails.filter((e) => e.week_start === wk);
+    const spot = spots.find((x) => x.used_week === wk)
+      || (mondayIso >= today ? spots.find((x) => !x.used_week) : null) || null;
+    const sent = eds.filter((e) => e.status === 'sent').length;
+    const approved = eds.filter((e) => e.status === 'approved').length;
+    const status = !eds.length ? (mondayIso < today ? 'none' : 'upcoming') : sent === eds.length ? 'sent' : (sent || approved) ? 'partly' : 'draft';
+    return { wk, eds, spot, sent, approved, status };
+  };
+  const NEWS_COLOR = { sent: T.open, partly: T.brass, draft: T.warn, upcoming: T.warn, none: T.inkMute };
 
   /* Save ONLY what was changed in this form, and never over a newer change.
      On 2026-12-01 Rob opened a post to attach a graphic; while the form
@@ -293,18 +318,31 @@ export default function ContentCalendarTab() {
             const inMonth = d.getMonth() === month.getMonth();
             const posts = byDay.get(key) || [];
             return (
-              <div key={key} onClick={() => { setOpenId(null); setErr(''); setEdit(blank(key)); }}
+              <div key={key} onClick={() => { setOpenId(null); setNewsDay(null); setErr(''); setEdit(blank(key)); }}
                 style={{
                   minHeight: 84, padding: 4, borderRadius: 8, cursor: 'pointer', minWidth: 0,
                   background: T.oceanDeep, opacity: inMonth ? 1 : 0.4,
                   border: `1px solid ${key === today ? T.brass : T.cardEdge}`,
                 }}>
                 <div style={{ fontSize: 13, fontWeight: key === today ? 800 : 500, color: key === today ? T.brass : T.inkMute, textAlign: 'right' }}>{d.getDate()}</div>
+                {d.getDay() === 1 && (() => {
+                  const n = newsFor(key);
+                  return (
+                    <div title="Weekly newsletter" onClick={(e) => { e.stopPropagation(); setEdit(null); setOpenId(null); setErr(''); setNewsDay(newsDay === key ? null : key); }}
+                      style={{
+                        marginTop: 3, padding: '3px 5px', borderRadius: 5, fontSize: 12, lineHeight: 1.25, fontWeight: 700,
+                        color: '#0b1220', background: 'rgba(255,200,87,0.85)', borderLeft: `3px solid ${NEWS_COLOR[n.status]}`,
+                        outline: newsDay === key ? `1.5px solid ${T.brass}` : 'none', overflowWrap: 'anywhere',
+                      }}>
+                      ✉ Newsletter{n.spot ? ' · PB ✓' : ' · needs PB'}
+                    </div>
+                  );
+                })()}
                 {posts.map((r) => {
                   const st = STATUS[r.status] || STATUS.draft;
                   return (
                     <div key={r.id} title={`${st.label} — ${r.title || KINDS[r.kind]}`}
-                      onClick={(e) => { e.stopPropagation(); setEdit(null); setErr(''); setOpenId(r.id === openId ? null : r.id); }}
+                      onClick={(e) => { e.stopPropagation(); setEdit(null); setErr(''); setNewsDay(null); setOpenId(r.id === openId ? null : r.id); }}
                       style={{
                         marginTop: 3, padding: '3px 5px', borderRadius: 5, fontSize: 12, lineHeight: 1.25, fontWeight: 600,
                         color: T.ink, background: pageLook(r).fill, borderLeft: `3px solid ${st.color}`,
@@ -331,7 +369,15 @@ export default function ContentCalendarTab() {
         </div>
       </Card>
 
-      {!edit && !open && !loading && (
+      <PostAnalytics rows={rows} />
+
+      {newsDay && !edit && (() => {
+        const n = newsFor(newsDay);
+        const WATER = { al_state: 'Alabama', ms_state: 'Mississippi', la_state: 'Louisiana', tx_state: 'Texas', fl_state: 'Florida Gulf', fl_atlantic: 'Florida Atlantic' };
+        return <NewsletterCard day={newsDay} n={n} WATER={WATER} onClose={() => setNewsDay(null)} onSaved={load} />;
+      })()}
+
+      {!edit && !open && !loading && !newsDay && (
         <div style={{ color: T.inkMute, fontSize: 15 }}>Tap a post to open it, or tap a day to add one.</div>
       )}
 
@@ -355,6 +401,7 @@ export default function ContentCalendarTab() {
             {r.status === 'approved' && <div style={{ fontSize: 13, marginTop: 2, color: T.inkMute }}>Posts automatically {dayLabel(r.post_date)} at 8:03 AM Central</div>}
             {r.posted_at && <div style={{ fontSize: 13, marginTop: 2, color: T.inkMute }}>Posted {when(r.posted_at)}</div>}
             {r.posted_url && <div style={{ fontSize: 14, marginTop: 4 }}><a href={r.posted_url} target="_blank" rel="noreferrer" style={{ color: T.brass }}>See the post</a></div>}
+            {r.status === 'posted' && <StatsRow stats={r.stats} at={r.stats_at} />}
             {oneStateLinkProblem(r) && r.status !== 'posted' && (
               <div style={{ marginTop: 10, padding: 10, borderRadius: 8, border: `1px solid ${T.closed}`, color: T.closed, fontSize: 14 }}>{oneStateLinkProblem(r)}</div>
             )}
@@ -376,5 +423,130 @@ export default function ContentCalendarTab() {
       })}
 
     </div>
+  );
+}
+
+
+/* ---- post analytics (Rob, 2026-12-08: "analytics for the posts, not
+   just the ads"). The numbers come from Meta every 3 hours (ads-sync ->
+   marketing_posts.stats), each Page read with its own key. ---------- */
+const STAT_COLS = [['reach', 'Reach'], ['reactions', 'Reactions'], ['comments', 'Comments'], ['shares', 'Shares'], ['clicks', 'Clicks']];
+const fmtN = (v) => (v == null ? '—' : Number(v).toLocaleString());
+
+function StatsRow({ stats, at }) {
+  if (!stats) return <div style={{ fontSize: 13, marginTop: 8, color: T.inkMute }}>Numbers arrive within 3 hours of posting.</div>;
+  if (stats.error) return <div style={{ fontSize: 13, marginTop: 8, color: T.warn }}>Facebook did not give numbers: {stats.error}</div>;
+  return (
+    <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginTop: 10 }}>
+      {STAT_COLS.map(([k, label]) => (
+        <div key={k}><div style={{ fontSize: 11, color: T.inkMute, textTransform: 'uppercase', letterSpacing: 0.5 }}>{label}</div>
+          <div style={{ fontSize: 18, fontWeight: 800, color: T.ink }}>{fmtN(stats[k])}</div></div>
+      ))}
+      {at && <div style={{ fontSize: 12, color: T.inkMute, alignSelf: 'flex-end' }}>as of {new Date(at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</div>}
+    </div>
+  );
+}
+
+function PostAnalytics({ rows }) {
+  const posted = rows.filter((r) => r.status === 'posted').sort((a, b) => (a.post_date < b.post_date ? 1 : -1)).slice(0, 30);
+  if (!posted.length) return null;
+  const tot = (page) => STAT_COLS.reduce((o, [k]) => ({ ...o, [k]: posted.filter((r) => (r.page || 'reelintel') === page).reduce((a, r) => a + (Number(r.stats?.[k]) || 0), 0) }), {});
+  const cell = { padding: '7px 8px', borderBottom: `1px solid ${T.cardEdge}`, fontSize: 13.5, color: T.ink, textAlign: 'right', whiteSpace: 'nowrap' };
+  return (
+    <Card>
+      <SectionLabel>Post analytics</SectionLabel>
+      <div style={{ color: T.inkMute, fontSize: 13, margin: '4px 0 10px' }}>Every published post, from Facebook. Updated every 3 hours.</div>
+      <div style={{ display: 'flex', gap: 22, flexWrap: 'wrap', marginBottom: 12 }}>
+        {[['reelintel', 'ReelIntel Page'], ['harper', 'Harper Wells Page']].map(([pg, name]) => {
+          const t = tot(pg);
+          return (
+            <div key={pg} style={{ fontSize: 13.5, color: T.inkSoft }}>
+              <b style={{ color: T.ink }}>{name}</b>: {fmtN(t.reach)} reach · {fmtN(t.reactions)} reactions · {fmtN(t.comments)} comments · {fmtN(t.clicks)} clicks
+            </div>
+          );
+        })}
+      </div>
+      <div style={{ overflowX: 'auto' }}>
+        <table style={{ borderCollapse: 'collapse', width: '100%', minWidth: 620 }}>
+          <thead><tr>
+            <th style={{ ...cell, textAlign: 'left', color: T.inkMute, fontWeight: 700 }}>Post</th>
+            {STAT_COLS.map(([k, l]) => <th key={k} style={{ ...cell, color: T.inkMute, fontWeight: 700 }}>{l}</th>)}
+          </tr></thead>
+          <tbody>
+            {posted.map((r) => (
+              <tr key={r.id}>
+                <td style={{ ...cell, textAlign: 'left', whiteSpace: 'normal' }}>
+                  <span style={{ color: T.inkMute }}>{r.post_date.slice(5)} · {r.page === 'harper' ? 'Harper' : 'ReelIntel'} · </span>
+                  {r.posted_url ? <a href={r.posted_url} target="_blank" rel="noreferrer" style={{ color: T.ink }}>{r.title || 'Post'}</a> : (r.title || 'Post')}
+                </td>
+                {STAT_COLS.map(([k]) => <td key={k} style={cell}>{r.stats?.error ? '!' : fmtN(r.stats?.[k])}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  );
+}
+
+/* ---- the yellow newsletter card ------------------------------------- */
+function NewsletterCard({ day, n, WATER, onClose, onSaved }) {
+  const [file, setFile] = useState(null);
+  const [headline, setHeadline] = useState('');
+  const [body, setBody] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const label = new Date(day + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+  const statusText = { sent: 'Sent', approved: 'Approved, sends Monday 6 AM', draft: 'Needs your approval (admin > Weekly)', blocked: 'Held', discarded: 'Discarded' };
+  const field = { width: '100%', boxSizing: 'border-box', background: T.oceanDeep, color: T.ink, border: `1px solid ${T.cardEdge}`, borderRadius: 8, padding: 10, fontSize: 15, fontFamily: 'inherit' };
+  const save = async () => {
+    if (!file || !headline.trim()) { setMsg('Add a photo and a headline.'); return; }
+    if (file.size > 10 * 1024 * 1024) { setMsg('That picture is over 10 MB.'); return; }
+    setBusy(true); setMsg('');
+    const c = client();
+    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+    const name = `newsletter/pb-${n.wk}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const up = await c.storage.from('marketing').upload(name, file, { contentType: file.type || undefined, upsert: false });
+    if (up.error) { setBusy(false); setMsg(`Photo did not upload: ${up.error.message}`); return; }
+    const url = c.storage.from('marketing').getPublicUrl(name).data.publicUrl;
+    const { error } = await c.from('newsletter_spotlight').insert({
+      image_url: url, alt: headline.trim(), headline: headline.trim(), body: body.trim(), used_week: n.wk,
+    });
+    setBusy(false);
+    if (error) { setMsg(`Not saved: ${error.message}`); return; }
+    setFile(null); setHeadline(''); setBody('');
+    setMsg('Saved. Editions not yet approved pick it up at the next build (Sunday 6 PM or Monday 5:45 AM).');
+    onSaved();
+  };
+  return (
+    <Card style={{ borderLeft: `4px solid ${T.warn}` }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'baseline' }}>
+        <div style={{ fontWeight: 800, color: T.ink, fontSize: 17 }}>✉ Newsletter for {label}</div>
+        <GhostButton onClick={onClose} style={{ borderColor: T.cardEdge, color: T.inkMute }}>Close</GhostButton>
+      </div>
+      <div style={{ marginTop: 8, fontSize: 14, color: T.inkSoft, lineHeight: 1.6 }}>
+        {n.eds.length
+          ? n.eds.map((e) => <div key={e.jurisdiction_id}>{WATER[e.jurisdiction_id] || e.jurisdiction_id}: {statusText[e.status] || e.status}{e.status === 'sent' && e.recipient_count != null ? ` to ${e.recipient_count}` : ''}</div>)
+          : <div>Not built yet. Drafts build Sunday 6 PM; you approve each in admin &gt; Weekly; approved ones send Monday 6 AM.</div>}
+      </div>
+      <div style={{ marginTop: 12, fontWeight: 700, color: T.ink }}>Featured PB</div>
+      {n.spot ? (
+        <div style={{ marginTop: 6 }}>
+          <img src={/^https?:/.test(n.spot.image_url) ? n.spot.image_url : `https://www.reelintel.ai/brand/${n.spot.image_url}`} alt="" style={{ display: 'block', maxWidth: '100%', maxHeight: 260, borderRadius: 8 }} />
+          <div style={{ fontSize: 14, color: T.ink, marginTop: 6, fontWeight: 700 }}>{n.spot.headline}</div>
+          <div style={{ fontSize: 13.5, color: T.inkSoft }}>{n.spot.body}</div>
+        </div>
+      ) : <div style={{ fontSize: 14, color: T.warn, marginTop: 4 }}>No PB photo for this week yet. The email sends without one.</div>}
+      {day >= new Date().toISOString().slice(0, 10) || n.status !== 'sent' ? (
+        <div style={{ display: 'grid', gap: 8, marginTop: 12 }}>
+          <div style={{ fontSize: 13, color: T.inkMute }}>{n.spot ? 'Replace it:' : 'Add one:'}</div>
+          <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" onChange={(e) => setFile(e.target.files?.[0] || null)} />
+          <input style={field} placeholder="Headline, e.g. Rob's 70-inch wahoo — a new PB" value={headline} onChange={(e) => setHeadline(e.target.value)} />
+          <textarea style={{ ...field, minHeight: 80 }} placeholder="One or two lines: size, where, how, when. Congrats!" value={body} onChange={(e) => setBody(e.target.value)} />
+          <div><GhostButton disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save PB photo'}</GhostButton></div>
+        </div>
+      ) : null}
+      {msg && <div style={{ fontSize: 13.5, marginTop: 8, color: T.inkSoft }}>{msg}</div>}
+    </Card>
   );
 }
