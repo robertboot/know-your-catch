@@ -95,6 +95,26 @@ Deno.serve(async (req: Request) => {
   if (approvedUnsent.length && afterSend) notSent.push(`Newsletter approved but NOT sent: ${approvedUnsent.join(', ')}`);
   if (held.length) notSent.push(`Newsletter held or failed: ${held.join(', ')}`);
 
+  // ---- Facebook comments with no reply (both Pages, last 7 days),
+  // read through publish-posts' comments mode (Rob, 2026-12-08: "comments
+  // must be watched and replied to daily").
+  try {
+    const r = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/publish-posts`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-cron-secret': Deno.env.get('CRON_SECRET') || '' },
+      body: JSON.stringify({ comments: true }),
+    });
+    const j = await r.json();
+    const weekAgo = new Date(now.getTime() - 7 * 86400_000).toISOString();
+    for (const [page, list] of Object.entries(j.comments || {})) {
+      if (!Array.isArray(list)) { notSent.push(`Could not read ${PAGE(page)} comments`); continue; }
+      const open = (list as any[]).filter((c) => !c.replied && new Date(c.at).toISOString() >= weekAgo);
+      if (open.length) {
+        const ex = open.slice(0, 2).map((c) => `"${String(c.comment || 'photo').slice(0, 40)}"`).join(', ');
+        needs.push(`${open.length} ${PAGE(page)} Facebook comment${open.length === 1 ? '' : 's'} with no reply: ${ex}`);
+      }
+    }
+  } catch { notSent.push('Could not check Facebook comments'); }
+
   // ---- Monday's featured catch, on the weekend
   if (dow === 6 || dow === 0) {
     const { data: spot } = await db.from('newsletter_spotlight').select('id').is('used_week', null).limit(1);
