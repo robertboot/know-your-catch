@@ -166,6 +166,17 @@ Deno.serve(async (req: Request) => {
     return json({ ok: true, auto_replied: out });
   }
 
+  /* Harper likes ReelIntel's posts (Rob, 2026-12-08). { harper_like: [post ids] } */
+  if (Array.isArray(body.harper_like)) {
+    const tok = await tokenFor('harper');
+    const out: unknown[] = [];
+    for (const id of body.harper_like as string[]) {
+      try { await graph(`${id}/likes`, { access_token: tok }, 'POST'); out.push({ id, ok: true }); }
+      catch (e) { out.push({ id, ok: false, error: (e as Error).message }); }
+    }
+    return json({ ok: true, liked: out });
+  }
+
   /* Reply to comments as the Page. Only words Rob has OK'd go here:
      { reply: [{ page: 'reelintel'|'harper', comment_id, message }] }. */
   if (Array.isArray(body.reply)) {
