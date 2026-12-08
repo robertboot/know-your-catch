@@ -400,6 +400,10 @@ Deno.serve(async (req: Request) => {
       out.job_failures = error
         ? { error: error.message, hint: 'run supabase/health-job-failures-rpc.sql' }
         : fails;
+      // Switched-off jobs fail silently: publish-posts-daily sat off four
+      // days in Dec 2026 and four approved posts never went out.
+      const { data: off, error: offErr } = await db.rpc('health_jobs_off');
+      out.jobs_off = offErr ? { error: offErr.message } : (off || []);
     }
 
     return json(out);
