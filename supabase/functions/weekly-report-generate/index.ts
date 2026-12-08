@@ -205,6 +205,19 @@ async function handle(req: Request): Promise<Response> {
   // else the 8-day picture it replaced (2026-12-08).
   let chlEmailUrl = `${URL_}/storage/v1/object/public/ocean-maps/chl-latest.png`;
   try {
+    /* Copied fresh from the composite workflow's output each build, so the
+       email does not wait on refresh-ocean-maps (which NOAA can stall past
+       its time limit, as on 2026-12-08). */
+    const raw = await fetch(`https://raw.githubusercontent.com/robertboot/know-your-catch/ocean-data/chl-composite-email.jpg?t=${Date.now()}`);
+    if (raw.ok) {
+      const b = new Uint8Array(await raw.arrayBuffer());
+      if (b.byteLength > 20_000 && b[0] === 0xff && b[1] === 0xd8) {
+        const sdb = createClient(URL_!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+        await sdb.storage.from('ocean-maps').upload('chl-email.jpg', b, { contentType: 'image/jpeg', upsert: true, cacheControl: '3600' });
+      }
+    }
+  } catch { /* use what storage already has */ }
+  try {
     const u = `${URL_}/storage/v1/object/public/ocean-maps/chl-email.jpg`;
     const h = await fetch(u, { method: 'HEAD' });
     if (h.ok) chlEmailUrl = `${u}?w=${week}`;
