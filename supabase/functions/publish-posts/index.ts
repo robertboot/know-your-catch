@@ -94,6 +94,35 @@ Deno.serve(async (req: Request) => {
     } catch (e) { out.debug = (e as Error).message; }
     return json(out);
   }
+  /* Comments to answer (Rob, 2026-12-08: "any comments to reply to?").
+     Read-only: the last 25 posts on each Page and every comment on them,
+     with whether the Page has already replied. Needs the
+     pages_read_user_content permission on the key. */
+  if (body.comments) {
+    const out: Record<string, unknown> = {};
+    for (const page of Object.keys(PAGES)) {
+      try {
+        const tok = await tokenFor(page);
+        const feed = await graph(`${PAGES[page as keyof typeof PAGES]}/feed`, {
+          access_token: tok, limit: '25',
+          fields: 'id,created_time,message,permalink_url,comments.limit(50){id,created_time,message,from,comment_count,comments.limit(10){from}}',
+        });
+        const list: unknown[] = [];
+        for (const post of feed.data || []) {
+          for (const c of post.comments?.data || []) {
+            const pageReplied = (c.comments?.data || []).some((r: any) => r.from?.id === PAGES[page as keyof typeof PAGES]);
+            const byPage = c.from?.id === PAGES[page as keyof typeof PAGES];
+            if (byPage) continue;
+            list.push({ post: (post.message || '').slice(0, 60), post_url: post.permalink_url, at: c.created_time,
+                        from: c.from?.name || '(name hidden by Facebook)', comment: c.message, replied: pageReplied });
+          }
+        }
+        out[page] = list;
+      } catch (e) { out[page] = { error: (e as Error).message }; }
+    }
+    return json({ ok: true, comments: out });
+  }
+
   if (body.check_pages) {
     const out: Record<string, string> = {};
     for (const page of Object.keys(PAGES)) {

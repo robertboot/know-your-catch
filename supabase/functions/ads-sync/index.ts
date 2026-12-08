@@ -106,12 +106,15 @@ Deno.serve(async (req: Request) => {
 
   // ---- how each published calendar post did on the Page
   try {
-    const { data: tok } = await db.from('meta_tokens').select('token').eq('name', 'page').maybeSingle();
-    const { data: posts } = await db.from('marketing_posts').select('id, posted_url').eq('status', 'posted').not('posted_url', 'is', null);
+    // Each Page's own key: the ReelIntel key cannot read Harper's posts.
+    const { data: toks } = await db.from('meta_tokens').select('name, token').in('name', ['page', 'page:harper']);
+    const keyFor = (page: string) => (toks || []).find((t: any) => t.name === (page === 'harper' ? 'page:harper' : 'page'))?.token;
+    const { data: posts } = await db.from('marketing_posts').select('id, posted_url, page').eq('status', 'posted').not('posted_url', 'is', null);
     let n = 0;
     for (const p of posts || []) {
       const postId = String(p.posted_url).split('/').pop();
-      if (!postId || !tok?.token) continue;
+      const tok = { token: keyFor(p.page || 'reelintel') };
+      if (!postId || !tok.token) continue;
       const stats: Record<string, unknown> = {};
       try {
         const f = await get(postId, { access_token: tok.token,
