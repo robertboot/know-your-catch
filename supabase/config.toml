@@ -72,3 +72,6 @@ verify_jwt = false
 # ReelIntel boosts from both ad accounts, and published-post results.
 [functions.ads-sync]
 verify_jwt = false
+
+[functions.daily-activity]
+verify_jwt = false
