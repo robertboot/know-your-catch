@@ -221,7 +221,14 @@ Deno.serve(async (req: Request) => {
       // Only an approved row becomes posted; a second run finds nothing to do.
       await db.from('marketing_posts').update({ status: 'posted', posted_url: url })
         .eq('id', p.id).eq('status', 'approved');
-      results.push({ id: p.id, title: p.title, page, ok: true, url });
+      // Harper likes every ReelIntel post (Rob, 2026-12-08). A failed like
+      // never fails the post.
+      let harperLiked: boolean | string = false;
+      if (page === 'reelintel') {
+        try { await graph(`${postId}/likes`, { access_token: await tokenFor('harper') }, 'POST'); harperLiked = true; }
+        catch (e) { harperLiked = (e as Error).message; }
+      }
+      results.push({ id: p.id, title: p.title, page, ok: true, url, harper_liked: harperLiked });
     } catch (e) {
       results.push({ id: p.id, title: p.title, ok: false, error: (e as Error).message });
     }
