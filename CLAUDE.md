@@ -77,6 +77,8 @@ Posts live in the `marketing_posts` table. Rob approves; nobody else can.
   job off without Rob's OK; if it is ever off, say so every time a post
   is approved (Rob, 2026-12-08).
 
+- Harper's Page likes every ReelIntel post as it is published (publish-posts).
+
 ## Facebook comments
 Watched and answered daily (Rob, 2026-12-08). At 8:10 AM CT the server
 replies by itself to simple comments only (thanks, congratulations, wow,
