@@ -68,9 +68,10 @@ const esc = (s: string) =>
 
 const daysBetween = (a: number, b: number) => Math.round((a - b) / 86400000);
 
-/* The Thursday this edition covers. Generated Thursday morning, the
-   window runs Thursday through the following Wednesday — seven days
-   that include both weekend days, which is when people actually fish. */
+/* The edition's label: the Thursday on or before the build. Editions are
+   built Sunday 6 PM CT and rebuilt Monday 5:45 AM until Rob approves
+   them; approved editions send Monday 6 AM. The Thursday key is only a
+   label - the forecast window runs from the day it is built. */
 function weekStart(now = new Date()): string {
   const d = new Date(now);
   const back = (d.getUTCDay() - 4 + 7) % 7;   // 4 = Thursday
@@ -375,7 +376,7 @@ async function handle(req: Request): Promise<Response> {
   /* Automatic mode — the scheduled pass, with nobody watching.
      A block is the right answer when a human is about to look at it: it
      says "do not print this change, it is not confirmed". It is the
-     wrong answer at 11am on a Thursday with no operator, because the
+     wrong answer on a Sunday evening or Monday morning with no operator, because the
      block does not just withhold the unconfirmed line, it withholds the
      whole email - forecast, satellite maps and all - from everyone, and
      it stays that way until somebody notices. Four waters sat blocked
@@ -539,22 +540,10 @@ async function handle(req: Request): Promise<Response> {
     .select('id, status').single();
   if (saveErr) return json({ error: 'save_failed', detail: saveErr.message }, 500);
 
-  /* Monday's unattended send. The scheduler - and only the scheduler,
-     this is refused from an admin's browser session - may ask for the
-     draft it just built to be approved, so the postman
-     (weekly-report-send) carries it. Rob asked for this on 2026-12-01:
-     he has a day job and the newsletter must not wait on him. What stands
-     in for his read is above: unverified lines dropped, lines the app
-     disagrees with dropped, both disclosed in the email. An edition with
-     no forecast days is not approved; that is an empty email. */
-  let autoApproved = false;
-  if (body.auto_approve === true && presented === SECRET && autoMode
-      && saved.status === 'draft' && days.length >= 3) {
-    const { error: apErr } = await db.from('weekly_emails')
-      .update({ status: 'approved', approved_by: 'auto@reelintel.ai', approved_at: new Date().toISOString() })
-      .eq('id', saved.id).eq('status', 'draft');
-    autoApproved = !apErr;
-  }
+  /* Nothing auto-approves. Rob approves every edition in admin > Weekly
+     ("Not without me approving it", 2026-12-05). The auto_approve flag
+     the Monday scheduler once sent is ignored. */
+  const autoApproved = false;
 
   return json({
     ok: true, id: saved.id, status: autoApproved ? 'approved' : saved.status, week_start: week,

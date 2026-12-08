@@ -1,4 +1,8 @@
-/* daily-health-brief — one email a day, only when something needs doing.
+/* daily-health-brief — STOPPED. Rob asked for no more daily health emails
+ * (2026-12-02); no scheduled job calls this. Robbie's morning check and
+ * his 8:20 AM text (daily-activity) replaced it. Kept for reference.
+ *
+ * Was: one email a day, only when something needs doing.
  *
  * The admin dashboard answers "what needs doing today", but only if
  * somebody opens it. This asks the same questions on a schedule and

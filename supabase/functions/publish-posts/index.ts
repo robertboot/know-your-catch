@@ -1,5 +1,7 @@
 /* publish-posts — puts approved posts from the content calendar on the
-   ReelIntel Facebook Page.
+   ReelIntel Facebook Page or the Harper Wells Page (each post's `page`).
+   Runs every day at 8:03 AM Central (cron publish-posts-daily). Never
+   switch that job off without Rob's OK (CLAUDE.md).
 
    Rob approves a post in admin -> Marketing -> Content Calendar
    (marketing_posts). This publishes every APPROVED post whose date has

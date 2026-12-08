@@ -199,12 +199,14 @@ whether the PB and ad images are in the HTML.
 Report: which waters are draft vs blocked vs sent, what is holding a
 blocked one, and whether the PB and ad images are in the HTML.
 
-### 3b. Thursday: the newsletter, start to sent
+### 3b. Sunday evening: the newsletter, start to sent
 
-The draft generates itself at 11:00 UTC and a second pass runs at 11:20
-carrying `auto: true`, which drops any unconfirmed change rather than
-withholding the whole email. Nothing sends without a human. The weekly
-job is to get each waters from draft to sent, or to say why not.
+The drafts build themselves Sunday at 6 PM Central (pass with `auto: true`,
+which drops any unconfirmed change rather than withholding the whole
+email) and rebuild Monday 5:45 AM until approved. Rob approves every
+edition; only approved editions send, Monday 6 AM. Nothing auto-approves.
+The job is to check every waters' regulation lines against verified rows
+before Rob reviews, and get each from draft to sent, or say why not.
 
 For each jurisdiction with subscribers:
 

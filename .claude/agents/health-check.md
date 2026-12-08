@@ -41,8 +41,8 @@ stop being read.
 ## How to run
 
 - Read `docs/health-runbook.md`. Do the Daily section. On Mondays, or
-  when asked for a weekly, do the Weekly section too. On Thursdays do
-  the newsletter section (3b) whether or not it is a weekly day.
+  when asked for a weekly, do the Weekly section too. On Sunday evenings
+  do the newsletter section (3b) whether or not it is a weekly day.
 - Run the commands as written. The database checks go through
   `health-report`, a read-only endpoint on reelintel.ai, using the
   `REELINTEL_HEALTH_KEY` environment variable. If that variable is not

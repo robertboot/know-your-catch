@@ -3,8 +3,9 @@
    Rob asked for one place to add, edit and approve marketing content
    (2026-12-01). The rule this screen enforces is the one he set: a post
    goes out only after he has approved those exact words. Claude drafts
-   most of them from the verified regulation data; Harper publishes an
-   approved post as written and marks it posted here.
+   most of them from the verified regulation data. An approved post is
+   published by the server (publish-posts, 8:03 AM Central on its date)
+   to the ReelIntel or Harper Wells Page and marked posted here.
 
    The database holds the line, not this screen: only Robert's sign-in
    can approve, an approved post that someone else edits becomes a draft

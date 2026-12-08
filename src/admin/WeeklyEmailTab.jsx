@@ -1,6 +1,6 @@
 /* Weekly Waters Report — review and approve.
 
-   The cron generates a draft every Thursday and stops. Nothing reaches a
+   The cron builds a draft every Sunday at 6 PM CT and stops. Nothing reaches a
    subscriber until someone here has read the rendered email and pressed
    send. The payload of this email is fishing regulations: a wrong season
    mailed to every angler in a state is the one mistake that cannot be
@@ -166,8 +166,8 @@ export default function WeeklyEmailTab() {
     <div>
       <SectionLabel>Weekly Waters Report</SectionLabel>
       <div style={{ fontSize: 13, color: T.inkSoft, lineHeight: 1.55, marginBottom: 14, maxWidth: '62ch' }}>
-        Drafts are generated every Thursday, one per waters with subscribers. Nothing sends until you
-        read it and approve it here. Send a test to yourself first — it is the only way to see how a
+        Drafts are built every Sunday at 6 PM Central, one per waters with subscribers, and refreshed
+        Monday at 5:45 AM until approved. Only editions you approve here send, Monday at 6 AM. Send a test to yourself first — it is the only way to see how a
         real mail client renders it.
       </div>
 
@@ -178,7 +178,7 @@ export default function WeeklyEmailTab() {
             THIS WEEK — {week}
           </div>
           <div style={{ fontSize: 11.5, color: T.inkMute }}>
-            Drafts auto-generate Thursday. Nothing sends without you.
+            Built Sunday 6 PM · sends Monday 6 AM · only what you approve.
           </div>
         </div>
 
@@ -343,7 +343,7 @@ export default function WeeklyEmailTab() {
                 )}
               </div>
               {/* One press to send the edition without the records that are
-                  holding it. The alternative on a Thursday morning is clearing
+                  holding it. The alternative on a Sunday evening is clearing
                   them one at a time, and the reader is told what was left out
                   either way. */}
               {blockers.length > 0 && (

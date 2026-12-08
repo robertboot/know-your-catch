@@ -359,7 +359,7 @@ Deno.serve(async (req: Request) => {
     }
 
     /* ---- 6. The newsletter, as a state rather than a feeling --------
-       Thursday's issues generate themselves and stop. Whether they are
+       Sunday's editions build themselves and wait for Rob's approval. Whether they are
        drafted, blocked or sent — and what is holding a blocked one — is
        the question the operator asks every week, and it was being
        answered by opening the admin console and reading tiles. */

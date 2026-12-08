@@ -14,7 +14,7 @@ not the other way round.
 | App | Fish ID model file, app errors, scheduled jobs, spots and currents | the model is missing or damaged; any new error; any failed job |
 | Website | six pages and images on reelintel.ai | a page does not answer 200 |
 | Regulations | row counts by region; 13+ agency pages for changes | a disputed row; a page changed that names no species; the updater refuses the call |
-| Newsletter (Thursdays) | each issue's status, images, send errors | an issue is held or failed to send |
+| Newsletter (Sun-Mon) | each edition's status, images, send errors | an edition is held, failed, or not sent by Monday |
 | Facebook ads | token, ad account, every ReelIntel ad and campaign | see "Ads" below |
 | YouTube ads | **nothing yet - Robbie has no access to the Google Ads account** | reported as NOT DONE every day until it does |
 | Repo (Mondays) | key-shaped secrets; workflows on the default branch | any hit |
@@ -121,9 +121,10 @@ token in the Mac's Keychain), Messages on the Mac, and anything else
 Rob signs him into. When a job needs one of those, Claude asks Robbie
 instead of asking Rob.
 
-- **Reading** (ad numbers, campaign and ad status, the image library):
-  any Claude session attached to the Mac calls Robbie's local API, for
-  example `curl -s http://127.0.0.1:8181/api/ads/summary?preset=last_7d`.
+- **Reading** (ad numbers, campaign and ad status): admin > Marketing >
+  Ads on reelintel.ai (the `ads-sync` function, every 3 hours). Robbie's
+  local ads view and its `/api/ads` routes were removed 2026-12-03; his
+  daily ads check (`ads_health.py`, in the 6:49 AM run) still runs.
   The answer stays on the Mac and in the private session. It is never
   copied into an issue.
 - **Changing** (pause, turn on, budget, new ads): only through Robbie's

@@ -16,8 +16,11 @@ the hard way — follow them exactly or the layer renders blank.
 - **`styles=` must be empty.** `boxfill/rainbow` etc. are rejected. No
   `colorscalerange`/`logscale` params either (rejected with empty style).
 - **WMS 1.3.0 + EPSG:4326 → bbox is `lat,lon` order** (`${s},${w},${n},${e}`).
-- Request at **~native resolution** (e.g. `width=600 height=272` for the
-  21°×9.5° region) and let the browser upscale — a big image bakes in hard blocks.
+- Request at **~native resolution** and let the browser upscale — a big image
+  bakes in hard blocks. Two boxes exist: the Gulf box 22-31.5 N, 98.5-77.5 W
+  (`SNAPSHOT_BOUNDS`) and, since 2026-12-02, the wide box 8-45 N, 98.5-59 W
+  (`WIDE_BOUNDS` in src/ocean-snapshots.js) - Mexico, the Caribbean and the
+  Atlantic coast.
 - A blank layer usually means the composite is **cloud-covered** for that window;
   step the date back, don't assume the dataset id is wrong.
 
@@ -39,7 +42,8 @@ Two jobs read ERDDAP and they are not interchangeable:
 
 | | fetches | writes | used for |
 |---|---|---|---|
-| `refresh-ocean-maps` | rendered PNG | storage bucket | the Chlorophyll / Sea temp overlays |
+| `refresh-ocean-maps` | rendered PNG | storage bucket | the Gulf-box Chlorophyll / Sea temp overlays, chl stack copy |
+| `refresh-ocean-wide` | sea-temp numbers (NetCDF), chl stack | storage bucket | the wide-box sea temp (coloured and lined in the app) and chlorophyll |
 | `find-hotspots` | numeric grids | `hotspots`, `hotspot_zones` | suggested spots, species zones, currents |
 
 A layer you can only LOOK at belongs in the first. Anything the app has to

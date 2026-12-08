@@ -8,8 +8,9 @@
    a webhook: this function calls it, naming the issue, and she acts on it
    at once and comments on the issue with what she did.
 
-   Only an issue titled "POST APPROVED" is permission to publish; Harper's
-   routine enforces that, and nothing here can widen it.
+   Harper no longer publishes Facebook posts: since 2026-12-03 the server
+   does (publish-posts). Nothing sent through here is permission to
+   publish anything.
 
    Auth: x-cron-secret = CRON_SECRET. Body: { issue: number, note?: string }
    Secret: HARPER_WEBHOOK_KEY (entered by Rob in the Supabase dashboard).
