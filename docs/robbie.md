@@ -21,6 +21,18 @@ not the other way round.
 
 The checks themselves are the Daily section of `docs/health-runbook.md`.
 
+### The daily send text (since 2026-12-08)
+
+Every morning at 8:20 AM Central, after the 8:03 AM Facebook run,
+`~/.robbie/reelintel/daily_text.py` (launchd `com.robbie.daily-text`)
+reads the `daily-activity` function with the read-only health key and
+texts Rob what it says, word for word: Facebook posts posted today,
+approved posts NOT posted, posts due in two days still needing approval,
+posting switched off, newsletter editions sent / not sent / held, and on
+weekends a missing PB photo. If the function cannot be read he texts
+that instead. Rob asked for it: "I want to be alerted to anything sent or
+not sent each day via text."
+
 ### Ads
 
 Read-only calls to Meta's API with the token in the Mac's Keychain.
