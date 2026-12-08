@@ -12,6 +12,7 @@ Times are UTC (Central is UTC-6 in winter, UTC-5 in summer).
 | Job | Schedule (UTC) | What it does |
 |---|---|---|
 | publish-posts-daily | 3 14 * * * | Posts APPROVED content-calendar posts due today to Facebook (8:03 AM CT). Never switch off without Rob's OK. |
+| reply-comments-daily | 10 14 * * * | Auto-replies to SIMPLE Facebook comments on both Pages (thanks, congrats, emojis); questions are left for Rob (8:10 AM CT) |
 | ads-sync | 27 */3 * * * | Ad spend and post stats into admin > Marketing > Ads |
 | find-hotspots-nightly | */10 * * * * | Suggested spots and currents, one region per run |
 | refresh-ocean-maps | 42 */6 * * * | Gulf chlorophyll / sea-temp pictures, temperature lines |

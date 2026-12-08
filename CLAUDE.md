@@ -77,6 +77,13 @@ Posts live in the `marketing_posts` table. Rob approves; nobody else can.
   job off without Rob's OK; if it is ever off, say so every time a post
   is approved (Rob, 2026-12-08).
 
+## Facebook comments
+Watched and answered daily (Rob, 2026-12-08). At 8:10 AM CT the server
+replies by itself to simple comments only (thanks, congratulations, wow,
+emojis) with a fixed plain thank-you, logged in `fb_auto_replies`.
+Anything else (a question, a number, a link, over 60 characters) is left
+and shows in Rob's 8:20 AM text; draft a reply and get his OK first.
+
 ## The weekly newsletter
 Rob approves every edition. Nothing auto-approves and nothing is sent
 without his OK. Before he reviews, check all six waters' regulation
