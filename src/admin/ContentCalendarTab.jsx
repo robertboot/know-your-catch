@@ -39,10 +39,10 @@ const APPROVERS = ['robertb1023@me.com', 'robert@reelintel.ai'];
 
 const iso = (d) => d.toISOString().slice(0, 10);
 const dayLabel = (s) => new Date(s + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
-const blank = (date) => ({ post_date: date || iso(new Date()), page: 'reelintel', channel: 'facebook_instagram', kind: 'other', title: '', body: '', link: '', image_url: '', image_urls: [], image_note: '', notes: '' });
+const blank = (date) => ({ post_date: date || iso(new Date()), page: 'reelintel', channel: 'facebook_instagram', kind: 'other', title: '', body: '', link: '', image_url: '', image_urls: [], video_url: '', image_note: '', notes: '' });
 
 // The fields the edit form can change.
-const EDITABLE = ['post_date', 'page', 'channel', 'kind', 'title', 'body', 'link', 'image_urls', 'image_note', 'notes'];
+const EDITABLE = ['post_date', 'page', 'channel', 'kind', 'title', 'body', 'link', 'image_urls', 'video_url', 'image_note', 'notes'];
 const norm = (v) => (Array.isArray(v) ? (v.length ? JSON.stringify(v) : '') : v == null ? '' : String(v).trim() === '' ? '' : v);
 /* Every photo on a post (Rob, 2026-12-08: several per post). Older rows
    carry only image_url. */
@@ -176,6 +176,18 @@ export default function ContentCalendarTab() {
      the post as it was when opened. So: only the fields Rob actually
      touched are sent, and if one of THOSE fields was changed by someone
      else in the meantime, nothing is saved and he is told which. */
+  const pickVideo = async (file) => {
+    if (file.size > 200 * 1024 * 1024) { setErr('That video is over 200 MB.'); return; }
+    setUploading(true); setErr('');
+    const ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
+    const name = `video/${iso(new Date())}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
+    const c = client();
+    const { error } = await c.storage.from('marketing').upload(name, file, { contentType: file.type || 'video/mp4', upsert: false });
+    setUploading(false);
+    if (error) { setErr(`Video did not upload: ${error.message}`); return; }
+    setEdit((e) => ({ ...e, video_url: c.storage.from('marketing').getPublicUrl(name).data.publicUrl }));
+  };
+
   const save = async () => {
     if (!edit.body.trim()) { setErr('The post needs some words.'); return; }
     setBusy(true); setErr('');
@@ -183,7 +195,7 @@ export default function ContentCalendarTab() {
     const now = {
       post_date: edit.post_date, page: edit.page || 'reelintel', channel: edit.channel, kind: edit.kind, title: (edit.title || '').trim(),
       body: edit.body, link: edit.link?.trim() || null,
-      image_urls: photosOf(edit), image_url: photosOf(edit)[0] || null,
+      image_urls: photosOf(edit), image_url: photosOf(edit)[0] || null, video_url: edit.video_url || null,
       image_note: edit.image_note?.trim() || null, notes: edit.notes?.trim() || null,
     };
     if (!edit.id) {
@@ -199,7 +211,7 @@ export default function ContentCalendarTab() {
     if (readErr || !live) { setBusy(false); setErr(readErr?.message || 'This post no longer exists.'); return; }
     const clash = changed.filter((k) => norm(live[k]) !== norm(was[k]));
     if (clash.length) {
-      const names = { body: 'the words', link: 'the link', image_url: 'the graphic', image_urls: 'the photos', post_date: 'the date', title: 'the short name', channel: 'where it goes', kind: 'the kind', image_note: 'the graphic note', notes: 'the notes' };
+      const names = { body: 'the words', link: 'the link', image_url: 'the graphic', image_urls: 'the photos', video_url: 'the video', post_date: 'the date', title: 'the short name', channel: 'where it goes', kind: 'the kind', image_note: 'the graphic note', notes: 'the notes' };
       setBusy(false);
       setErr(`Not saved. While you had this open, someone else changed ${clash.map((k) => names[k] || k).join(' and ')}. Tap Cancel, open the post again to see the latest, then make your change.`);
       return;
@@ -291,6 +303,18 @@ export default function ContentCalendarTab() {
                   <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic" style={{ display: 'none' }} disabled={uploading}
                     onChange={async (e) => { const fs = [...(e.target.files || [])]; e.target.value = ''; for (const f of fs) await pickImage(f); }} />
                 </label>
+              </div>
+            </div>
+            <div>
+              <span style={small}>Video (optional; posts instead of the photos)</span>
+              {edit.video_url && <video src={edit.video_url} controls playsInline style={{ display: 'block', maxWidth: 260, maxHeight: 360, borderRadius: 8, marginBottom: 8 }} />}
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                <label style={{ border: `1.5px solid ${T.brass}`, color: T.brass, padding: '10px 14px', borderRadius: 6, fontSize: 16, fontWeight: 600, cursor: 'pointer' }}>
+                  {uploading ? 'Uploading…' : (edit.video_url ? 'Replace video' : 'Choose a video')}
+                  <input type="file" accept="video/mp4,video/quicktime" style={{ display: 'none' }} disabled={uploading}
+                    onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) await pickVideo(f); }} />
+                </label>
+                {edit.video_url && <GhostButton onClick={() => setEdit({ ...edit, video_url: '' })} style={{ borderColor: T.cardEdge, color: T.inkMute }}>Remove video</GhostButton>}
               </div>
             </div>
             <label><span style={small}>Note about the graphic (optional)</span>
@@ -405,7 +429,8 @@ export default function ContentCalendarTab() {
               <b style={{ color: pageLook(r).color }}>{PAGES[r.page] || PAGES.reelintel}</b> · {CHANNELS[r.channel] || r.channel} · {KINDS[r.kind] || r.kind}{r.title ? ` · ${r.title}` : ''}{r.created_by ? ` · added by ${r.created_by}` : ' · drafted by Claude'}
             </div>
             <div style={{ whiteSpace: 'pre-wrap', color: T.ink, fontSize: 16, lineHeight: 1.5, marginTop: 12, padding: 12, background: T.oceanDeep, borderRadius: 8, overflowWrap: 'anywhere' }}>{r.body}</div>
-            {photosOf(r).length > 0 && (
+            {r.video_url && <video src={r.video_url} controls playsInline style={{ display: 'block', maxWidth: 300, maxHeight: 420, borderRadius: 8, marginTop: 10 }} />}
+            {!r.video_url && photosOf(r).length > 0 && (
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
                 {photosOf(r).map((u) => <img key={u} src={u} alt="" style={{ display: 'block', maxWidth: photosOf(r).length > 1 ? 'calc(50% - 4px)' : '100%', maxHeight: 360, borderRadius: 8, border: `1px solid ${T.cardEdge}` }} />)}
               </div>
@@ -430,7 +455,7 @@ export default function ContentCalendarTab() {
                   if (url !== null) setStatus(r, 'posted', { posted_url: url.trim() || null });
                 }}>Mark as posted</GhostButton>
               )}
-              {r.status !== 'posted' && <GhostButton disabled={busy} onClick={() => { setErr(''); setEdit({ ...r, link: r.link || '', image_url: r.image_url || '', image_urls: photosOf(r), image_note: r.image_note || '', notes: r.notes || '', _orig: { ...r } }); }} style={{ borderColor: T.cardEdge, color: T.ink }}>Edit</GhostButton>}
+              {r.status !== 'posted' && <GhostButton disabled={busy} onClick={() => { setErr(''); setEdit({ ...r, link: r.link || '', image_url: r.image_url || '', image_urls: photosOf(r), video_url: r.video_url || '', image_note: r.image_note || '', notes: r.notes || '', _orig: { ...r } }); }} style={{ borderColor: T.cardEdge, color: T.ink }}>Edit</GhostButton>}
               {r.status === 'draft' && <GhostButton disabled={busy} onClick={() => setStatus(r, 'skipped')} style={{ borderColor: T.cardEdge, color: T.inkMute }}>Skip</GhostButton>}
               {r.status !== 'posted' && <GhostButton disabled={busy} onClick={() => remove(r)} style={{ borderColor: T.cardEdge, color: T.inkMute }}>Delete</GhostButton>}
             </div>

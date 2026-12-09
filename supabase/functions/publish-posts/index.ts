@@ -215,7 +215,7 @@ Deno.serve(async (req: Request) => {
   }
 
   // ---- what is due
-  let q = db.from('marketing_posts').select('id, post_date, channel, body, image_url, image_urls, title, page')
+  let q = db.from('marketing_posts').select('id, post_date, channel, body, image_url, image_urls, video_url, title, page')
     .eq('status', 'approved').in('channel', ['facebook_instagram', 'facebook']);
   q = body.post_id ? q.eq('id', String(body.post_id)) : q.lte('post_date', coastDay());
   const { data: due, error } = await q.order('post_date');
@@ -232,7 +232,10 @@ Deno.serve(async (req: Request) => {
          then one feed post carries them all. One photo posts as before. */
       const photos: string[] = Array.isArray(p.image_urls) && p.image_urls.length ? p.image_urls : (p.image_url ? [p.image_url] : []);
       let r: any;
-      if (photos.length > 1) {
+      if (p.video_url) {
+        // A video post (Rob, 2026-12-09). Facebook fetches the file itself.
+        r = await graph(`${PAGE_ID}/videos`, { file_url: p.video_url, description: p.body, access_token: pageToken }, 'POST');
+      } else if (photos.length > 1) {
         const ids: string[] = [];
         for (const u of photos.slice(0, 10)) {
           const ph = await graph(`${PAGE_ID}/photos`, { url: u, published: 'false', access_token: pageToken }, 'POST');
