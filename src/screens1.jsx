@@ -3105,6 +3105,15 @@ function PBSpotlightCard({ state, onPBs, onView, isTablet }) {
   );
 }
 
+/* "Today 12/9", "Thu 12/10": the date with the day, everywhere the
+   forecast names a day. Rob, 2026-12-09: "the dates were not there and I
+   had to calculate it manually." */
+function dayDateLabel(iso, todayStr) {
+  const d = new Date(iso + 'T00:00:00');
+  const md = `${d.getMonth() + 1}/${d.getDate()}`;
+  return iso === todayStr ? `Today ${md}` : `${d.toLocaleDateString(undefined, { weekday: 'short' })} ${md}`;
+}
+
 export function WeatherForecastScreen({ jurisdiction, state, update, onOceanMaps, at = null }) {
   const { size } = useScreenSize();
   const isTablet = size !== 'phone';
@@ -3889,7 +3898,7 @@ export function WeatherForecastScreen({ jurisdiction, state, update, onOceanMaps
               const w = bestWindow(blocks, 6 * 3600000);
               if (w) {
                 const fmtH = (ms) => { const h = new Date(ms).getHours(); return `${h % 12 || 12}${h < 12 ? 'a' : 'p'}`; };
-                const day = new Date(w.startMs).toLocaleDateString(undefined, { weekday: 'short' });
+                const day = dayDateLabel(localDateStr(new Date(w.startMs)), localDateStr(new Date()));
                 winLine = { text: `Best window · ${day} ${fmtH(w.startMs)}–${fmtH(w.endMs)}`, avg: w.avg };
               }
             }
@@ -4125,7 +4134,7 @@ function TimelineBar({ blocks, scrollRef, isTablet, mode = 'blocks' }) {
   // Marks along the top: day starts for the 10-day view, 6-hourly ticks
   // for the 24-hour view.
   const marks = mode === 'blocks'
-    ? blocks.map((b, i) => ({ i, label: b.date === todayStr ? 'Today' : new Date(b.date + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short' }), hot: b.date === todayStr }))
+    ? blocks.map((b, i) => ({ i, label: dayDateLabel(b.date, todayStr), hot: b.date === todayStr }))
         .filter((_, i) => blocks[i].slot === 0)
     : blocks.map((c, i) => ({ c, i })).filter(({ c }) => new Date(c.when).getHours() % 6 === 0)
         .map(({ c, i }) => { const hr = new Date(c.when).getHours(); return { i, label: hr === 0 ? '12a' : hr < 12 ? `${hr}a` : hr === 12 ? '12p' : `${hr - 12}p`, hot: !!c.isNow }; });
@@ -4365,15 +4374,18 @@ function ForecastMatrix({ cols, isTablet, tide, mode, title, subtitle }) {
             if (mode === 'hourly') {
               const d = new Date(c.when); const hr = d.getHours();
               timeLabel = hr === 0 ? '12a' : hr < 12 ? `${hr}a` : hr === 12 ? '12p' : `${hr - 12}p`;
+              // The date over each midnight (and the first column), so a
+              // day 40 hours out is not a sum to do in your head.
+              if (hr === 0 || i === 0) { dayStart = true; dayLbl = dayDateLabel(localDateStr(d), todayStr); }
             } else {
               dayStart = c.slot === 0 || i === 0;
-              dayLbl = c.date === todayStr ? 'Today' : new Date(c.date + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short' });
+              dayLbl = dayDateLabel(c.date, todayStr);
               timeLabel = c.label;
             }
             return (
               <div key={i} style={{ flex: `0 0 ${COL_W}px`, textAlign: 'center', scrollSnapAlign: 'start', opacity: c.isPast ? 0.5 : 1, borderLeft: mode === 'blocks' && dayStart && i !== 0 ? `1px solid ${T.cardEdge}` : 'none' }}>
                 <div style={{ height: HEAD_H, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                  {mode === 'blocks' && <span style={{ fontSize: labelFs, fontWeight: 800, color: T.brass, minHeight: labelFs + 2 }}>{dayStart ? dayLbl : ''}</span>}
+                  <span style={{ fontSize: mode === 'blocks' ? labelFs : (isTablet ? 10 : 8.5), fontWeight: 800, color: T.brass, minHeight: labelFs + 2, whiteSpace: 'nowrap' }}>{dayStart ? dayLbl : ''}</span>
                   <span style={{ fontSize: mode === 'blocks' ? (isTablet ? 11 : 9) : labelFs, fontWeight: 800, color: c.isNow ? T.brass : T.inkMute, letterSpacing: 0.6 }}>{c.isNow && mode === 'hourly' ? 'NOW' : timeLabel}</span>
                 </div>
                 <div style={{ height: ICON_H, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3 }}>
