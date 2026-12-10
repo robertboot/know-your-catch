@@ -1,0 +1,6 @@
+-- Content calendar. Applied 2026-12-01 as migration `marketing_posts`.
+-- One row per planned public post. Admins read and write; only Robert's
+-- sign-in can approve (marketing_posts_guard). See
+-- src/admin/ContentCalendarTab.jsx.
+-- The full definition is in the migration history of project
+-- hfptpsmdfemduhkueyoz; this file records that it exists.

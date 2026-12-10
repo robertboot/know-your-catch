@@ -1,0 +1,64 @@
+# One full chlorophyll picture of the Gulf, rebuilt a few times a day.
+#
+# A single satellite pass is mostly cloud. scripts/ocean/chl_composite.py
+# stacks twelve days of passes from two satellites, newest on top, into
+# one image. This workflow runs it and publishes the result as the only
+# commit on the `ocean-data` branch, where the refresh-ocean-maps
+# function picks it up and copies it into the bucket the app reads.
+#
+# Why a branch and not the bucket directly: writing to the bucket needs
+# the project's secret key, and this needs no secret at all. The branch
+# is replaced, not added to, so the repository does not grow by two
+# megabytes a run.
+name: Chlorophyll composite
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Two and a half hours before each run of refresh-ocean-maps (:42
+    # past 0, 6, 12 and 18 UTC), which copies the image to the app. The
+    # margin is for GitHub, which starts scheduled jobs late. Four runs so
+    # a bad stretch at NOAA's server costs six hours, not a day.
+    - cron: '11 4 * * *'
+    - cron: '11 10 * * *'
+    - cron: '11 16 * * *'
+    - cron: '11 22 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: chl-composite
+  cancel-in-progress: false
+
+jobs:
+  composite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet pillow
+      - name: Build the composite
+        # Exits non-zero, publishing nothing, if too few passes came back.
+        run: python scripts/ocean/chl_composite.py ocean-out
+      - name: Build the whole-area composite (Gulf incl. Mexico, Caribbean, Atlantic coast)
+        # Best effort: if it fails the Gulf picture is still published, and
+        # the app shows the 8-day picture outside the Gulf instead.
+        continue-on-error: true
+        run: python scripts/ocean/chl_composite.py ocean-out --wide
+      - name: Publish as the only commit on ocean-data
+        run: |
+          cd ocean-out
+          # Keeps the website host from building a "site" out of two files.
+          printf '{ "git": { "deploymentEnabled": false } }\n' > vercel.json
+          git init -q -b ocean-data
+          git config user.name "reelintel-bot"
+          git config user.email "bot@reelintel.ai"
+          git add chl-composite.png chl-composite.json vercel.json
+          git add chl-composite-email.jpg 2>/dev/null || true
+          git add chl-composite-wide.png chl-composite-wide.json 2>/dev/null || true
+          git commit -q -m "chlorophyll composite $(date -u +%FT%H:%MZ)"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ocean-data
