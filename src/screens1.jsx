@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { homePlace } from './day-grades.js';
 import {
   Fish, Search, ChevronRight, AlertTriangle, Plus, Pencil, BookOpen, Calendar,
   Trophy, Camera, Trash2, Mail, Anchor, ListChecks, Wrench, Layers, X,
@@ -414,14 +415,8 @@ function HomeConditions({ state, jurisdiction, onForecast, onOceanMaps, isTablet
       // Location priority: STARRED fishing spot → any saved spot → last
       // catch → jurisdiction centre → Gulf. The starred spot is the
       // angler's chosen "home water" (managed on the Forecast screen).
-      const spots = state?.fishingSpots || [];
-      const starred = spots.find(s => s.starred) || spots[0] || null;
-      const recent = (state?.catchLog || []).find(c => c.lat != null && c.lon != null);
-      const jc = jurisdiction?.center;
-      const place = starred ? { lat: starred.lat, lon: starred.lon, name: starred.name }
-        : recent ? { lat: recent.lat, lon: recent.lon, name: 'Last catch' }
-        : jc ? { lat: jc.lat, lon: jc.lon, name: jurisdiction?.name || 'Selected waters' }
-        : { lat: 27.5, lon: -84, name: 'Gulf of America' };
+      // One copy, shared with Plan your trip's day strip (day-grades.js).
+      const place = homePlace(state, jurisdiction);
       const { lat, lon } = place;
       try {
         // Hourly series requested alongside `current`: the SCORE comes from

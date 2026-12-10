@@ -20,7 +20,7 @@ import { readMarineCache, writeMarineCache, describeAge } from './marine-cache.j
 import { homeWater, reachableSpots, compassPoint, MAX_RUN_NM,
          groupByBreak, spotStanding, spotAgeNote, breakKey,
          plainWhy, spotStats, spotRankColor, formatLatLon } from './home-water.js';
-import { GRADE_WATERS, GRADE_POINTS, gradeWater, tripDays, fetchDayGrades, readDayGrades } from './day-grades.js';
+import { GRADE_WATERS, GRADE_POINTS, gradeWater, tripDays, fetchDayGrades, readDayGrades, homePlace } from './day-grades.js';
 import { fishabilityGrade, fishabilityColor } from './forecast-extras.js';
 import { tripBetaOn, readTrip, writeTrip, newPointId, tripLegs, exportGpx } from './trip-plan.js';
 
@@ -32,22 +32,26 @@ const fmt = (n, d = 0) => (n == null ? '—' : Number(n).toFixed(d));
    under it says exactly what is graded: daylight hours, offshore). Another
    water can be checked, and when it is, the card says in so many words
    that these are not your waters, with one tap back. */
-function DayStrip({ state, dayIso, onDay, sz, waterId, setWaterId, onForecast }) {
+function DayStrip({ state, dayIso, onDay, sz, waterId, setWaterId, onForecast, home }) {
   const mine = GRADE_POINTS[state?.jurisdiction] ? state.jurisdiction : null;
-  const water = gradeWater(waterId);
-  const [cond, setCond] = useState(() => readDayGrades(waterId)?.days || null);
+  /* Your own waters are graded at the spot Home grades (your starred
+     spot), so the two always show the same letter (Rob, 2026-12-09). */
+  const own = !mine || waterId === mine;
+  const cacheId = own ? `home:${home.lat.toFixed(3)},${home.lon.toFixed(3)}` : waterId;
+  const water = own ? { id: cacheId, lat: home.lat, lon: home.lon, name: `⭐ ${home.name}` } : gradeWater(waterId);
+  const [cond, setCond] = useState(() => readDayGrades(cacheId)?.days || null);
   const [err, setErr] = useState('');
   const days = useMemo(() => tripDays(), []);
 
   useEffect(() => {
     let alive = true;
     setErr('');
-    setCond(readDayGrades(waterId)?.days || null);
+    setCond(readDayGrades(cacheId)?.days || null);
     fetchDayGrades(water)
       .then((out) => { if (alive) setCond(out); })
       .catch((e) => { if (alive) setErr(String(e?.message || e)); });
     return () => { alive = false; };
-  }, [waterId]);
+  }, [cacheId]);
 
   const day = cond?.[dayIso] || null;
   const other = mine && waterId !== mine;
@@ -67,7 +71,7 @@ function DayStrip({ state, dayIso, onDay, sz, waterId, setWaterId, onForecast })
               fontSize: 'inherit', color: T.brass, fontWeight: 800, textDecoration: 'underline',
             }}>Back to {gradeWater(mine).name}</button></>
         ) : (
-          <>Graded for <b style={{ color: T.ink }}>{water.name}</b>{mine ? ', your waters' : ''}: daylight hours, at the buoy on the map.</>
+          <>Graded for <b style={{ color: T.ink }}>{water.name}</b>, the same spot as your Home screen: daylight hours, at the buoy on the map.</>
         )}
       </div>
       <div style={{
@@ -316,7 +320,7 @@ const sideHeading = {
   textTransform: 'uppercase', marginBottom: 12,
 };
 
-export function PlanTripScreen({ state, tier = 'phone', onForecast = null }) {
+export function PlanTripScreen({ state, jurisdiction = null, tier = 'phone', onForecast = null }) {
   const [spots, setSpots] = useState(null);
   const [spotsAge, setSpotsAge] = useState(null);
   const [focus, setFocus] = useState(null);   // which break the map should zoom to
@@ -336,7 +340,12 @@ export function PlanTripScreen({ state, tier = 'phone', onForecast = null }) {
     ? (ll) => { addPoint({ ...ll, name: `Waypoint ${trip.points.length + 1}` }); setAdding(false); }
     : null), [adding, trip.points.length]);
   const [waterId, setWaterId] = useState(() => (GRADE_POINTS[state?.jurisdiction] ? state.jurisdiction : 'fed_gulf'));
-  const beacon = useMemo(() => { const w = gradeWater(waterId); return { lat: w.lat, lon: w.lon, label: w.name }; }, [waterId]);
+  const homeSpot = useMemo(() => homePlace(state, jurisdiction), [state, jurisdiction]);
+  const ownWater = !GRADE_POINTS[state?.jurisdiction] || waterId === state.jurisdiction;
+  const beacon = useMemo(() => {
+    if (ownWater) return { lat: homeSpot.lat, lon: homeSpot.lon, label: `⭐ ${homeSpot.name}` };
+    const w = gradeWater(waterId); return { lat: w.lat, lon: w.lon, label: w.name };
+  }, [waterId, ownWater, homeSpot]);
 
   /* Plan from any saved spot, not only the starred one. An angler who
      keeps a boat in two places had to change the star in Settings to ask
@@ -442,8 +451,8 @@ export function PlanTripScreen({ state, tier = 'phone', onForecast = null }) {
                     onPick={setRange} />
       </div>
 
-      <DayStrip state={state} dayIso={dayIso} onDay={setDayIso} sz={sz} waterId={waterId} setWaterId={setWaterId}
-                onForecast={onForecast ? () => onForecast({ lat: beacon.lat, lon: beacon.lon, label: `${beacon.label} (buoy)` }) : null} />
+      <DayStrip state={state} dayIso={dayIso} onDay={setDayIso} sz={sz} waterId={waterId} setWaterId={setWaterId} home={homeSpot}
+                onForecast={onForecast ? () => onForecast({ lat: beacon.lat, lon: beacon.lon, label: beacon.label }) : null} />
 
       {/* The map, open. It is the answer on this page, not a destination
           off it — a button that only reveals something already loaded is a

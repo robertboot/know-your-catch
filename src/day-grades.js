@@ -12,7 +12,8 @@
  * its worst stretch (60% average, 40% worst hour), same as the 6-hour
  * blocks on the Forecast screen.
  */
-import { fishabilityHour } from './forecast-extras.js';
+import { dayScore, biteIndex } from './forecast-extras.js';
+import { sunPosition, moonPhase } from './helpers.js';
 import { forecastModelsParam, mergeModelHourly } from './forecast-models.js';
 import { JURISDICTIONS } from './data.js';
 
@@ -31,6 +32,20 @@ export const GRADE_POINTS = {
 export const GRADE_WATERS = JURISDICTIONS
   .filter(j => GRADE_POINTS[j.id])
   .map(j => ({ id: j.id, name: j.name, ...GRADE_POINTS[j.id] }));
+
+/** The spot Home grades, one copy for Home and the strip (Rob,
+    2026-12-09: they must match): the STARRED fishing spot, else any saved
+    spot, else the last catch, else the waters' centre, else the Gulf. */
+export function homePlace(state, jurisdiction) {
+  const spots = state?.fishingSpots || [];
+  const starred = spots.find(s => s.starred) || spots[0] || null;
+  const recent = (state?.catchLog || []).find(c => c.lat != null && c.lon != null);
+  const jc = jurisdiction?.center;
+  return starred ? { lat: starred.lat, lon: starred.lon, name: starred.name, starred: !!starred.starred }
+    : recent ? { lat: recent.lat, lon: recent.lon, name: 'Last catch' }
+    : jc ? { lat: jc.lat, lon: jc.lon, name: jurisdiction?.name || 'Selected waters' }
+    : { lat: 27.5, lon: -84, name: 'Gulf of America' };
+}
 
 export function gradeWater(id) {
   return GRADE_WATERS.find(w => w.id === id) || GRADE_WATERS.find(w => w.id === 'fed_gulf');
@@ -62,6 +77,11 @@ export function readDayGrades(id) {
 }
 
 /** Fetch the ten days for a water. Resolves to { [iso]: { wind, gust, waveFt, periodS, score } }. */
+/* Scored EXACTLY as Home scores its days (screens1.jsx, the ten-day
+   outlook): daylight hours by the sun at that spot, the same small bite
+   nudge, dayScore (60% average, 40% worst hour), and today counted only
+   from now on. Rob, 2026-12-09: Home and this strip "need to match" -
+   same spot, same sums, same letter. */
 export async function fetchDayGrades(water) {
   const { lat, lon } = water;
   const wx = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`
@@ -74,35 +94,41 @@ export async function fetchDayGrades(water) {
   if (!a.ok) throw new Error(`weather ${a.status}`);
   const j = mergeModelHourly(await a.json());
   const m = b && b.ok ? await b.json() : null;
+  const marineByMs = new Map();
+  (m?.hourly?.time || []).forEach((iso, i) => marineByMs.set(new Date(iso).getTime(), {
+    waveFt: m.hourly.wave_height?.[i] != null ? m.hourly.wave_height[i] * 3.28084 : null,
+    periodS: m.hourly.wave_period?.[i] ?? null,
+  }));
+  const moonIllum = moonPhase(new Date()).illumination;
+  const nowMs = Date.now();
   const times = j.hourly?.time || [];
   const byDay = {};
   for (let i = 0; i < times.length; i++) {
-    const hr = Number(times[i].slice(11, 13));
-    if (hr < 6 || hr > 18) continue;
+    const when = new Date(times[i]).getTime();
+    const mw = marineByMs.get(when) || null;
     (byDay[times[i].slice(0, 10)] ||= []).push({
+      when,
+      isDaylight: sunPosition(new Date(when), lat, lon).altitudeDeg > 0,
       wind: j.hourly.wind_speed_10m?.[i],
       gust: j.hourly.wind_gusts_10m?.[i],
+      waveFt: mw?.waveFt ?? null,
+      periodS: mw?.periodS ?? null,
       weatherCode: j.hourly.weather_code?.[i],
-      waveFt: m?.hourly?.wave_height?.[i] != null ? m.hourly.wave_height[i] * 3.28084 : null,
-      periodS: m?.hourly?.wave_period?.[i] ?? null,
+      bite: biteIndex(new Date(when), lat, lon, moonIllum),
     });
   }
+  const todayKey = times[0]?.slice(0, 10);
   const out = {};
   for (const [d, hrs] of Object.entries(byDay)) {
+    const ahead = hrs.filter(h => h.isDaylight && (d !== todayKey || h.when + 3600000 > nowMs));
     const avg = (k) => {
-      const v = hrs.map(h => h[k]).filter(x => x != null);
+      const v = ahead.map(h => h[k]).filter(x => x != null);
       return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null;
     };
-    const scores = hrs.map(fishabilityHour).filter(x => x != null);
-    out[d] = {
-      wind: avg('wind'),
-      gust: Math.max(...hrs.map(h => h.gust ?? 0)) || null,
-      waveFt: avg('waveFt'),
-      periodS: avg('periodS'),
-      score: scores.length
-        ? Math.round(0.6 * (scores.reduce((x, y) => x + y, 0) / scores.length) + 0.4 * Math.min(...scores))
-        : null,
-    };
+    const score = dayScore(hrs, d === todayKey ? nowMs : null);
+    if (score == null) continue;
+    out[d] = { wind: avg('wind'), gust: Math.max(...ahead.map(h => h.gust ?? 0)) || null,
+               waveFt: avg('waveFt'), periodS: avg('periodS'), score };
   }
   try { localStorage.setItem(CACHE_KEY(water.id), JSON.stringify({ at: Date.now(), days: out })); } catch { /* fine */ }
   return out;

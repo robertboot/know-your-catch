@@ -921,7 +921,7 @@ export default function App() {
     case 'plan':
       body = (
         <Suspense fallback={<div style={{ padding: 40, textAlign: 'center', color: T.inkMute }}>Loading…</div>}>
-          <PlanTripScreen state={state} tier={size} onForecast={(at) => push({ name: 'forecast', at })} />
+          <PlanTripScreen state={state} jurisdiction={jurisdiction} tier={size} onForecast={(at) => push({ name: 'forecast', at })} />
         </Suspense>
       );
       break;
