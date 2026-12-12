@@ -53,10 +53,17 @@ Deno.serve(async (req: Request) => {
 
   // ---- Facebook posts
   const { data: posts } = await db.from('marketing_posts')
-    .select('title, page, status, post_date, posted_at, posted_url')
+    .select('title, page, status, post_date, posted_at, posted_url, channel')
     .gte('post_date', addDays(today, -14)).lte('post_date', addDays(today, 2)).order('post_date');
   for (const p of posts || []) {
     const name = `"${p.title || 'Untitled'}" (${PAGE(p.page)})`;
+    // A post Rob makes by hand (channel 'other', e.g. on Harper's personal
+    // profile) is never published by the server: remind on its day, never
+    // report it as missed.
+    if ((p as any).channel && !['facebook', 'facebook_instagram'].includes((p as any).channel)) {
+      if (p.post_date === today && p.status !== 'posted' && p.status !== 'skipped') needs.push(`Post by hand today: ${name}`);
+      continue;
+    }
     if (p.status === 'posted' && p.posted_at && ymd(new Date(p.posted_at)) === today) {
       sent.push(`Facebook: ${name} posted ${hm(new Date(p.posted_at))}`);
     } else if (p.status === 'approved' && (p.post_date < today || (p.post_date === today && pastPostingRun))) {
