@@ -797,16 +797,17 @@ function appSeasonStates(regs: any[]): Map<string, string> | null {
    means no spotlight block, and the email goes out without it - a late
    photo must never hold the newsletter. */
 async function weekSpotlight(db: any, week: string):
-    Promise<{ image: string; alt: string; headline: string; body: string } | null> {
+    Promise<{ image: string; alt: string; headline: string; body: string; label?: string; cta_text?: string; cta_href?: string } | null> {
   try {
     const { data } = await db.from('newsletter_spotlight')
-      .select('id, image_url, alt, headline, body, used_week')
+      .select('id, image_url, alt, headline, body, used_week, label, cta_text, cta_href')
       .or(`used_week.is.null,used_week.eq.${week}`)
       .order('created_at', { ascending: false }).limit(1);
     const row = data?.[0];
     if (!row) return null;
     if (!row.used_week) await db.from('newsletter_spotlight').update({ used_week: week }).eq('id', row.id);
-    return { image: row.image_url, alt: row.alt, headline: row.headline, body: row.body || '' };
+    return { image: row.image_url, alt: row.alt, headline: row.headline, body: row.body || '',
+             label: row.label || undefined, cta_text: row.cta_text || undefined, cta_href: row.cta_href || undefined };
   } catch { return null; }
 }
 
@@ -1046,11 +1047,12 @@ function renderHtml(p: any, best: Day | undefined): string {
         <div style="border-top:1px solid ${EDGE};margin-top:20px;"></div>
       </td></tr>` : ''}
       ${p.spotlight ? `<tr><td style="padding:22px 22px 0;font-family:${F};">
-        <div style="font-size:12px;font-weight:bold;letter-spacing:1.6px;color:${GOLD};text-transform:uppercase;">This week&rsquo;s catch</div>
+        <div style="font-size:12px;font-weight:bold;letter-spacing:1.6px;color:${GOLD};text-transform:uppercase;">${p.spotlight.label ? esc(p.spotlight.label) : 'This week&rsquo;s catch'}</div>
         <img src="${/^https:\/\//.test(p.spotlight.image) ? esc(p.spotlight.image) : `${SITE}/brand/${esc(p.spotlight.image)}`}" width="560" alt="${esc(p.spotlight.alt)}"
              style="display:block;width:100%;max-width:560px;height:auto;border-radius:12px;border:0;margin:12px auto 0;">
         <div style="font-size:19px;font-weight:bold;color:${INK};padding-top:14px;">${esc(p.spotlight.headline)}</div>
         <div style="font-size:14px;color:${SOFT};line-height:1.6;padding-top:6px;">${esc(p.spotlight.body)}</div>
+        ${p.spotlight.cta_href ? `<a href="${esc(p.spotlight.cta_href)}" style="display:inline-block;background:${GOLD};color:#06212f;font-size:15px;font-weight:bold;text-decoration:none;padding:13px 24px;border-radius:10px;margin-top:14px;">${esc(p.spotlight.cta_text || 'Get the app')}</a>` : ''}
         <div style="border-top:1px solid ${EDGE};margin-top:20px;"></div>
       </td></tr>` : ''}
       <tr><td style="padding:22px;font-family:${F};">
@@ -1157,8 +1159,9 @@ function renderText(p: any, best: Day | undefined): string {
     }
   }
   lines.push('', 'Tight lines this week. — Harper Wells, harper@reelintel.ai', '');
-  if (p.spotlight) lines.push('', 'THIS WEEK\u2019S CATCH', '  ' + p.spotlight.headline,
+  if (p.spotlight) lines.push('', (p.spotlight.label || 'THIS WEEK\u2019S CATCH').toUpperCase(), '  ' + p.spotlight.headline,
     '  ' + p.spotlight.body);
+  if (p.spotlight?.cta_href) lines.push('  ' + (p.spotlight.cta_text || 'Get the app') + ': ' + p.spotlight.cta_href);
   lines.push('', 'Send Harper your personal best — every angler who submits one gets a ReelIntel shirt.',
     'Email harper@reelintel.ai with the species, size, where and when, plus your shirt size and address.',
     'Say whether we may feature the catch; the shirt is yours either way.', '',
