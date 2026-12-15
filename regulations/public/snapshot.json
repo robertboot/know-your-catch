@@ -3943,8 +3943,8 @@
    "notes": "Slot limit 28 to 32 in total length; one per person. Snook permit and recreational licence required; hook and line only; must stay whole until ashore. Special rules apply in Biscayne National Park.",
    "verified": "2026-12-01",
    "source": "https://myfwc.com/fishing/saltwater/recreational/snook/",
-   "status": "open",
-   "opens": null
+   "status": "closed",
+   "opens": "2027-02-01"
   },
   {
    "s": "cubera_snapper",
@@ -4918,8 +4918,8 @@
    "notes": "Managed under the same FWC snook rule as common snook. Swordspine snook reaches about 15 inches, so it never meets the 28-inch slot - in practice it is catch and release.",
    "verified": "2026-12-14",
    "source": "https://myfwc.com/fishing/saltwater/recreational/snook/",
-   "status": "open",
-   "opens": null
+   "status": "closed",
+   "opens": "2027-02-01"
   },
   {
    "s": "tarpon",
@@ -9298,8 +9298,8 @@
    "notes": "TPWD's flounder bag and length limits apply collectively to all flounder species, hybrids, and subspecies in Texas state waters — including Gulf flounder, Southern flounder, and fringed flounder — there is no separate Gulf-flounder-specific limit. Daily bag and possession limit is 5 fish with a 15-inch minimum total length and no maximum. The fishery is closed annually Nov 1 through Dec 14 (bag limit drops to 0 during that window) to protect the fall spawning migration; it reopens Dec 15.",
    "verified": "2026-12-01",
    "source": "https://tpwd.texas.gov/regulations/outdoor-annual/fishing/saltwater-fishing/bag-length-limits/flounder-bag-length-limits",
-   "status": "upcoming",
-   "opens": "2026-12-15"
+   "status": "open",
+   "opens": null
   },
   {
    "s": "gulf_sturgeon",
@@ -9643,8 +9643,8 @@
    "notes": "Applies to all flounder species, hybrids and subspecies (southern, Gulf, etc.) combined. Daily bag is 5 fish with a 15-inch minimum total length and no maximum, EXCEPT during the annual Nov 1 - Dec 14 closure when the bag limit drops to 0 and no flounder may be kept by any method. Possession limit equals the daily bag (5). As of today (Oct 22, 2026), the fishery is currently OPEN (closure begins Nov 1, 2026).",
    "verified": "2026-12-01",
    "source": "https://tpwd.texas.gov/regulations/outdoor-annual/fishing/saltwater-fishing/bag-length-limits/flounder-bag-length-limits",
-   "status": "upcoming",
-   "opens": "2026-12-15"
+   "status": "closed",
+   "opens": "2027-09-01"
   },
   {
    "s": "spanish_mackerel",
