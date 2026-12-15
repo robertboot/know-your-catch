@@ -1721,7 +1721,7 @@
    "bag": 1,
    "boat": null,
    "notes": "Sub-cap of 1 within the 20-fish reef-fish aggregate. An in-season closure can come earlier.",
-   "verified": "2026-11-10",
+   "verified": "2026-12-14",
    "source": "https://www.fisheries.noaa.gov/southeast/rules-regulations/fishing-regulations-and-seasonal-closures-gulf-america",
    "status": "open",
    "opens": null
@@ -4916,7 +4916,7 @@
    "bag": 1,
    "boat": null,
    "notes": "Managed under the same FWC snook rule as common snook. Swordspine snook reaches about 15 inches, so it never meets the 28-inch slot - in practice it is catch and release.",
-   "verified": "2026-11-10",
+   "verified": "2026-12-14",
    "source": "https://myfwc.com/fishing/saltwater/recreational/snook/",
    "status": "open",
    "opens": null
@@ -6655,8 +6655,8 @@
    "max": 33,
    "bag": 1,
    "boat": null,
-   "notes": "Managed under the same FWC snook rule as common snook. Swordspine snook reaches about 15 inches, so it never meets the 28-inch slot - in practice it is catch and release. FWC also calls it rare on the west coast.",
-   "verified": "2026-11-10",
+   "notes": "Managed under the same FWC snook rule as common snook. Swordspine snook reaches about 15 inches, so it never meets the 28-inch slot - in practice it is catch and release. FWC also calls it rare on the west coast. Charlotte Harbor and Southwest regions stay closed through Sep 30 in summer.",
+   "verified": "2026-12-14",
    "source": "https://myfwc.com/fishing/saltwater/recreational/snook/",
    "status": "closed",
    "opens": "2027-03-01"
