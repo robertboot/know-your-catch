@@ -541,7 +541,11 @@ function NewsletterCard({ day, n, WATER, onClose, onSaved }) {
   const statusText = { sent: 'Sent', approved: 'Approved, sends Monday 6 AM', draft: 'Needs your approval (admin > Weekly)', blocked: 'Held', discarded: 'Discarded' };
   const field = { width: '100%', boxSizing: 'border-box', background: T.oceanDeep, color: T.ink, border: `1px solid ${T.cardEdge}`, borderRadius: 8, padding: 10, fontSize: 15, fontFamily: 'inherit' };
   const save = async () => {
-    if (!file || !headline.trim()) { setMsg('Add a photo and a headline.'); return; }
+    // A feature already written for this week (e.g. an app ad or a
+    // heads-up Claude drafted): a photo with no headline replaces only its
+    // picture and keeps its words, label and button (Rob, 2026-12-18).
+    const imageOnly = !!(file && !headline.trim() && n.spot && n.spot.used_week === n.wk);
+    if (!file || (!headline.trim() && !imageOnly)) { setMsg('Add a photo and a headline.'); return; }
     if (file.size > 10 * 1024 * 1024) { setMsg('That picture is over 10 MB.'); return; }
     setBusy(true); setMsg('');
     const c = client();
@@ -550,6 +554,15 @@ function NewsletterCard({ day, n, WATER, onClose, onSaved }) {
     const up = await c.storage.from('marketing').upload(name, file, { contentType: file.type || undefined, upsert: false });
     if (up.error) { setBusy(false); setMsg(`Photo did not upload: ${up.error.message}`); return; }
     const url = c.storage.from('marketing').getPublicUrl(name).data.publicUrl;
+    if (imageOnly) {
+      const { error: ue } = await c.from('newsletter_spotlight').update({ image_url: url }).eq('id', n.spot.id);
+      setBusy(false);
+      if (ue) { setMsg(`Not saved: ${ue.message}`); return; }
+      setFile(null);
+      setMsg('Picture replaced; the words stay. Editions not yet approved pick it up at the next build.');
+      onSaved();
+      return;
+    }
     const { error } = await c.from('newsletter_spotlight').insert({
       image_url: url, alt: headline.trim(), headline: headline.trim(), body: body.trim(), used_week: n.wk,
     });
@@ -598,13 +611,14 @@ function NewsletterCard({ day, n, WATER, onClose, onSaved }) {
       {n.spot ? (
         <div style={{ marginTop: 6 }}>
           <img src={/^https?:/.test(n.spot.image_url) ? n.spot.image_url : `https://www.reelintel.ai/brand/${n.spot.image_url}`} alt="" style={{ display: 'block', maxWidth: '100%', maxHeight: 260, borderRadius: 8 }} />
+          {n.spot.label && <div style={{ fontSize: 12, color: T.warn, marginTop: 6, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 1 }}>{n.spot.label}</div>}
           <div style={{ fontSize: 14, color: T.ink, marginTop: 6, fontWeight: 700 }}>{n.spot.headline}</div>
           <div style={{ fontSize: 13.5, color: T.inkSoft }}>{n.spot.body}</div>
         </div>
       ) : <div style={{ fontSize: 14, color: T.warn, marginTop: 4 }}>No PB photo for this week yet. The email sends without one.</div>}
       {day >= new Date().toISOString().slice(0, 10) || n.status !== 'sent' ? (
         <div style={{ display: 'grid', gap: 8, marginTop: 12 }}>
-          <div style={{ fontSize: 13, color: T.inkMute }}>{n.spot ? 'Replace it:' : 'Add one:'}</div>
+          <div style={{ fontSize: 13, color: T.inkMute }}>{n.spot && n.spot.used_week === n.wk ? 'Replace the picture only: choose a photo and leave the headline empty. Or write a headline to replace the whole thing:' : n.spot ? 'Replace it:' : 'Add one:'}</div>
           <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" onChange={(e) => setFile(e.target.files?.[0] || null)} />
           <input style={field} placeholder="Headline, e.g. Rob's 70-inch wahoo — a new PB" value={headline} onChange={(e) => setHeadline(e.target.value)} />
           <textarea style={{ ...field, minHeight: 80 }} placeholder="One or two lines: size, where, how, when. Congrats!" value={body} onChange={(e) => setBody(e.target.value)} />
