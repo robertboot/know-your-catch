@@ -255,6 +255,80 @@ export default function ContentCalendarTab() {
 
       {err && <Card style={{ borderColor: T.closed, color: T.closed }}>{err}</Card>}
 
+
+      {loading && <div style={{ color: T.inkMute }}>Loading…</div>}
+
+      {/* The month. A post is a coloured line on its day; tapping it opens
+          the post below. Tapping an empty part of a day starts a new post
+          for that date. */}
+      <Card style={{ padding: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
+          <GhostButton onClick={() => shiftMonth(-1)} style={{ padding: '6px 12px' }}>‹</GhostButton>
+          <div style={{ fontWeight: 700, fontSize: 18, color: T.ink }}>
+            {month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
+          </div>
+          <GhostButton onClick={() => shiftMonth(1)} style={{ padding: '6px 12px' }}>›</GhostButton>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4 }}>
+          {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
+            <div key={d} style={{ textAlign: 'center', fontSize: 12, letterSpacing: 1, textTransform: 'uppercase', color: T.inkMute, padding: '2px 0' }}>{d}</div>
+          ))}
+          {weeks.flat().map((d) => {
+            const key = local(d);
+            const inMonth = d.getMonth() === month.getMonth();
+            const posts = byDay.get(key) || [];
+            return (
+              <div key={key} onClick={() => { setOpenId(null); setNewsDay(null); setErr(''); setEdit(blank(key)); }}
+                style={{
+                  minHeight: 84, padding: 4, borderRadius: 8, cursor: 'pointer', minWidth: 0,
+                  background: T.oceanDeep, opacity: inMonth ? 1 : 0.4,
+                  border: `1px solid ${key === today ? T.brass : T.cardEdge}`,
+                }}>
+                <div style={{ fontSize: 13, fontWeight: key === today ? 800 : 500, color: key === today ? T.brass : T.inkMute, textAlign: 'right' }}>{d.getDate()}</div>
+                {d.getDay() === 1 && (() => {
+                  const n = newsFor(key);
+                  return (
+                    <div title="Weekly newsletter" onClick={(e) => { e.stopPropagation(); setEdit(null); setOpenId(null); setErr(''); setNewsDay(newsDay === key ? null : key); }}
+                      style={{
+                        marginTop: 3, padding: '3px 5px', borderRadius: 5, fontSize: 12, lineHeight: 1.25, fontWeight: 700,
+                        color: '#0b1220', background: 'rgba(255,200,87,0.85)', borderLeft: `3px solid ${NEWS_COLOR[n.status]}`,
+                        outline: newsDay === key ? `1.5px solid ${T.brass}` : 'none', overflowWrap: 'anywhere',
+                      }}>
+                      ✉ Newsletter{n.spot ? ' · PB ✓' : ' · needs PB'}
+                    </div>
+                  );
+                })()}
+                {posts.map((r) => {
+                  const st = STATUS[r.status] || STATUS.draft;
+                  return (
+                    <div key={r.id} title={`${st.label} — ${r.title || KINDS[r.kind]}`}
+                      onClick={(e) => { e.stopPropagation(); setEdit(null); setErr(''); setNewsDay(null); setOpenId(r.id === openId ? null : r.id); }}
+                      style={{
+                        marginTop: 3, padding: '3px 5px', borderRadius: 5, fontSize: 12, lineHeight: 1.25, fontWeight: 600,
+                        color: T.ink, background: pageLook(r).fill, borderLeft: `3px solid ${st.color}`,
+                        outline: r.id === openId ? `1.5px solid ${T.brass}` : 'none',
+                        overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflowWrap: 'anywhere',
+                      }}>
+                      <span style={{ color: pageLook(r).color, fontWeight: 800 }}>{pageLook(r).tag}: </span>{r.title || KINDS[r.kind] || 'Post'}
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+        <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 10, fontSize: 13, color: T.inkMute }}>
+          {Object.entries(STATUS).map(([k, v]) => (
+            <span key={k}><span style={{ display: 'inline-block', width: 3, height: 12, background: v.color, marginRight: 6, verticalAlign: 'middle' }} />{v.label}</span>
+          ))}
+        </div>
+        <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 6, fontSize: 13, color: T.inkMute }}>
+          {Object.entries(PAGE_LOOK).map(([k, v]) => (
+            <span key={k}><span style={{ display: 'inline-block', width: 14, height: 12, borderRadius: 3, background: v.fill, border: `1px solid ${v.color}`, marginRight: 6, verticalAlign: 'middle' }} />{PAGES[k]}</span>
+          ))}
+        </div>
+      </Card>
+
       <div ref={editRef} style={{ scrollMarginTop: 80 }} />
       {edit && (
         <Card>
@@ -332,81 +406,6 @@ export default function ContentCalendarTab() {
         </Card>
       )}
 
-      {loading && <div style={{ color: T.inkMute }}>Loading…</div>}
-
-      {/* The month. A post is a coloured line on its day; tapping it opens
-          the post below. Tapping an empty part of a day starts a new post
-          for that date. */}
-      <Card style={{ padding: 10 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
-          <GhostButton onClick={() => shiftMonth(-1)} style={{ padding: '6px 12px' }}>‹</GhostButton>
-          <div style={{ fontWeight: 700, fontSize: 18, color: T.ink }}>
-            {month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
-          </div>
-          <GhostButton onClick={() => shiftMonth(1)} style={{ padding: '6px 12px' }}>›</GhostButton>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4 }}>
-          {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
-            <div key={d} style={{ textAlign: 'center', fontSize: 12, letterSpacing: 1, textTransform: 'uppercase', color: T.inkMute, padding: '2px 0' }}>{d}</div>
-          ))}
-          {weeks.flat().map((d) => {
-            const key = local(d);
-            const inMonth = d.getMonth() === month.getMonth();
-            const posts = byDay.get(key) || [];
-            return (
-              <div key={key} onClick={() => { setOpenId(null); setNewsDay(null); setErr(''); setEdit(blank(key)); }}
-                style={{
-                  minHeight: 84, padding: 4, borderRadius: 8, cursor: 'pointer', minWidth: 0,
-                  background: T.oceanDeep, opacity: inMonth ? 1 : 0.4,
-                  border: `1px solid ${key === today ? T.brass : T.cardEdge}`,
-                }}>
-                <div style={{ fontSize: 13, fontWeight: key === today ? 800 : 500, color: key === today ? T.brass : T.inkMute, textAlign: 'right' }}>{d.getDate()}</div>
-                {d.getDay() === 1 && (() => {
-                  const n = newsFor(key);
-                  return (
-                    <div title="Weekly newsletter" onClick={(e) => { e.stopPropagation(); setEdit(null); setOpenId(null); setErr(''); setNewsDay(newsDay === key ? null : key); }}
-                      style={{
-                        marginTop: 3, padding: '3px 5px', borderRadius: 5, fontSize: 12, lineHeight: 1.25, fontWeight: 700,
-                        color: '#0b1220', background: 'rgba(255,200,87,0.85)', borderLeft: `3px solid ${NEWS_COLOR[n.status]}`,
-                        outline: newsDay === key ? `1.5px solid ${T.brass}` : 'none', overflowWrap: 'anywhere',
-                      }}>
-                      ✉ Newsletter{n.spot ? ' · PB ✓' : ' · needs PB'}
-                    </div>
-                  );
-                })()}
-                {posts.map((r) => {
-                  const st = STATUS[r.status] || STATUS.draft;
-                  return (
-                    <div key={r.id} title={`${st.label} — ${r.title || KINDS[r.kind]}`}
-                      onClick={(e) => { e.stopPropagation(); setEdit(null); setErr(''); setNewsDay(null); setOpenId(r.id === openId ? null : r.id); }}
-                      style={{
-                        marginTop: 3, padding: '3px 5px', borderRadius: 5, fontSize: 12, lineHeight: 1.25, fontWeight: 600,
-                        color: T.ink, background: pageLook(r).fill, borderLeft: `3px solid ${st.color}`,
-                        outline: r.id === openId ? `1.5px solid ${T.brass}` : 'none',
-                        overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflowWrap: 'anywhere',
-                      }}>
-                      <span style={{ color: pageLook(r).color, fontWeight: 800 }}>{pageLook(r).tag}: </span>{r.title || KINDS[r.kind] || 'Post'}
-                    </div>
-                  );
-                })}
-              </div>
-            );
-          })}
-        </div>
-        <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 10, fontSize: 13, color: T.inkMute }}>
-          {Object.entries(STATUS).map(([k, v]) => (
-            <span key={k}><span style={{ display: 'inline-block', width: 3, height: 12, background: v.color, marginRight: 6, verticalAlign: 'middle' }} />{v.label}</span>
-          ))}
-        </div>
-        <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 6, fontSize: 13, color: T.inkMute }}>
-          {Object.entries(PAGE_LOOK).map(([k, v]) => (
-            <span key={k}><span style={{ display: 'inline-block', width: 14, height: 12, borderRadius: 3, background: v.fill, border: `1px solid ${v.color}`, marginRight: 6, verticalAlign: 'middle' }} />{PAGES[k]}</span>
-          ))}
-        </div>
-      </Card>
-
-      <PostAnalytics rows={rows} />
-
       {newsDay && !edit && (() => {
         const n = newsFor(newsDay);
         const WATER = { al_state: 'Alabama', ms_state: 'Mississippi', la_state: 'Louisiana', tx_state: 'Texas', fl_state: 'Florida Gulf', fl_atlantic: 'Florida Atlantic' };
@@ -462,6 +461,10 @@ export default function ContentCalendarTab() {
           </Card>
         );
       })}
+
+      {/* Analytics last: the post you opened shows right under the
+          calendar (Rob, 2026-12-18). */}
+      <PostAnalytics rows={rows} />
 
     </div>
   );
