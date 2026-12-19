@@ -1,0 +1,140 @@
+{
+ "schema": "reelintel-chl-composite/v1",
+ "bounds": {
+  "south": 22.0,
+  "west": -98.5,
+  "north": 31.5,
+  "east": -77.5
+ },
+ "size": [
+  2801,
+  1267
+ ],
+ "newest_pass": "2026-12-11T19:19:59Z",
+ "oldest_pass": "2026-11-29T19:39:23Z",
+ "passes_used": 24,
+ "covers_pct": 73.4,
+ "passes": [
+  {
+   "time": "2026-11-29T19:39:23Z",
+   "satellite": "NOAA-21",
+   "covers_pct": 1.8
+  },
+  {
+   "time": "2026-11-29T19:44:22Z",
+   "satellite": "NOAA-20",
+   "covers_pct": 2.2
+  },
+  {
+   "time": "2026-11-30T19:21:10Z",
+   "satellite": "NOAA-21",
+   "covers_pct": 6.2
+  },
+  {
+   "time": "2026-11-30T19:31:51Z",
+   "satellite": "NOAA-20",
+   "covers_pct": 4.5
+  },
+  {
+   "time": "2026-12-01T19:04:23Z",
+   "satellite": "NOAA-21",
+   "covers_pct": 25.0
+  },
+  {
+   "time": "2026-12-01T19:58:26Z",
+   "satellite": "NOAA-20",
+   "covers_pct": 18.8
+  },
+  {
+   "time": "2026-12-02T19:33:07Z",
+   "satellite": "NOAA-21",
+   "covers_pct": 19.9
+  },
+  {
+   "time": "2026-12-02T19:39:31Z",
+   "satellite": "NOAA-20",
+   "covers_pct": 18.6
+  },
+  {
+   "time": "2026-12-03T19:19:53Z",
+   "satellite": "NOAA-21",
+   "covers_pct": 19.0
+  },
+  {
+   "time": "2026-12-03T19:22:44Z",
+   "satellite": "NOAA-20",
+   "covers_pct": 22.1
+  },
+  {
+   "time": "2026-12-04T19:05:56Z",
+   "satellite": "NOAA-20",
+   "covers_pct": 31.0
+  },
+  {
+   "time": "2026-12-04T19:45:04Z",
+   "satellite": "NOAA-21",
+   "covers_pct": 27.5
+  },
+  {
+   "time": "2026-12-05T19:26:51Z",
+   "satellite": "NOAA-21",
+   "covers_pct": 23.4
+  },
+  {
+   "time": "2026-12-05T19:36:06Z",
+   "satellite": "NOAA-20",
+   "covers_pct": 25.4
+  },
+  {
+   "time": "2026-12-07T19:37:23Z",
+   "satellite": "NOAA-21",
+   "covers_pct": 20.6
+  },
+  {
+   "time": "2026-12-07T19:45:54Z",
+   "satellite": "NOAA-20",
+   "covers_pct": 12.0
+  },
+  {
+   "time": "2026-12-08T16:54:03Z",
+   "satellite": "NOAA-21",
+   "covers_pct": 20.7
+  },
+  {
+   "time": "2026-12-08T19:28:24Z",
+   "satellite": "NOAA-20",
+   "covers_pct": 15.1
+  },
+  {
+   "time": "2026-12-09T19:11:38Z",
+   "satellite": "NOAA-20",
+   "covers_pct": 20.0
+  },
+  {
+   "time": "2026-12-09T19:50:44Z",
+   "satellite": "NOAA-21",
+   "covers_pct": 15.2
+  },
+  {
+   "time": "2026-12-10T19:31:48Z",
+   "satellite": "NOAA-21",
+   "covers_pct": 15.4
+  },
+  {
+   "time": "2026-12-10T19:40:21Z",
+   "satellite": "NOAA-20",
+   "covers_pct": 15.9
+  },
+  {
+   "time": "2026-12-11T18:24:31Z",
+   "satellite": "NOAA-21",
+   "covers_pct": 29.2
+  },
+  {
+   "time": "2026-12-11T19:19:59Z",
+   "satellite": "NOAA-20",
+   "covers_pct": 30.2
+  }
+ ],
+ "skipped": []
+}
