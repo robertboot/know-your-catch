@@ -290,7 +290,7 @@
    "s": "bluefin_tuna",
    "j": "al_state",
    "sector": "all",
-   "season": "Closed for retention - Year-round in Gulf of America (Alabama state waters): targeted fishing for Atlantic Bluefin Tuna is never permitted, and the incidental 'trophy' (73\"+) fishery has been closed since May 2026 through Dec 31, 2026",
+   "season": "Closed year-round - targeted fishing for and retention of bluefin tuna are prohibited in the Gulf",
    "min": 73,
    "max": null,
    "bag": 0,
@@ -9635,7 +9635,7 @@
    "s": "southern_flounder",
    "j": "tx_state",
    "sector": "all",
-   "season": "Open year-round except closed November 1 - December 14 (bag limit = 0); valid Sep 1, 2026 - Aug 31, 2027",
+   "season": "Open year-round except closed Nov 1 - Dec 14 each year (bag limit zero during the closure)",
    "min": 15,
    "max": null,
    "bag": 5,
@@ -9643,8 +9643,8 @@
    "notes": "Applies to all flounder species, hybrids and subspecies (southern, Gulf, etc.) combined. Daily bag is 5 fish with a 15-inch minimum total length and no maximum, EXCEPT during the annual Nov 1 - Dec 14 closure when the bag limit drops to 0 and no flounder may be kept by any method. Possession limit equals the daily bag (5). As of today (Oct 22, 2026), the fishery is currently OPEN (closure begins Nov 1, 2026).",
    "verified": "2026-12-01",
    "source": "https://tpwd.texas.gov/regulations/outdoor-annual/fishing/saltwater-fishing/bag-length-limits/flounder-bag-length-limits",
-   "status": "closed",
-   "opens": "2027-09-01"
+   "status": "open",
+   "opens": null
   },
   {
    "s": "spanish_mackerel",
