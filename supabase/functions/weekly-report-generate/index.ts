@@ -305,7 +305,7 @@ async function handle(req: Request): Promise<Response> {
       kind: edge.kind,
       days_away: edge.days,
       // The calendar date of the change, for draft-season-posts.
-      on: new Date(now + edge.days * 86400000).toISOString().slice(0, 10),
+      on: new Date(coastDay(new Date(now)) + edge.days * 86400000).toISOString().slice(0, 10),
     };
   }).filter(Boolean) as Array<Record<string, unknown>>;
 
@@ -622,7 +622,11 @@ function seasonEdges(seasonText: string | null, now: Date): Edge[] {
     // day after. Using the date itself had the email say flounder "opened
     // yesterday" on Dec 1, the morning it actually reopened.
     if (isClosure) out.push({ kind: 'closes', at: start }, { kind: 'opens', at: end + 86400000 });
-    else           out.push({ kind: 'opens', at: start }, { kind: 'closes', at: end });
+    // An open window's second date is its LAST OPEN day; the fish closes
+    // the day after. Using the date itself had the same Jan 1 triggerfish
+    // closure read "closes Dec 31" for Alabama and "closes Jan 1" for
+    // federal waters in one email (Rob, 2026-12-22).
+    else           out.push({ kind: 'opens', at: start }, { kind: 'closes', at: end + 86400000 });
   }
   return out;
 }
