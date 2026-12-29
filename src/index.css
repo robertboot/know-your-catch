@@ -91,6 +91,15 @@ input[type=number] { -moz-appearance: textfield; }
   -ms-interpolation-mode: bicubic;
 }
 
+/* The chlorophyll and sea-temp pictures on the Ocean map: smooth
+   (bilinear) when zoomed in, never square blocks. Stated outright because
+   Safari's -webkit-optimize-contrast, which Leaflet puts on tiles, is
+   nearest-pixel scaling, and must never reach these. */
+.leaflet-container img.kyc-sat-raster {
+  image-rendering: auto !important;
+  -ms-interpolation-mode: bicubic;
+}
+
 /* Catch marker tooltips — the species name on hover.
    Leaflet's default is a white box with a pointer, which on a dark chart
    reads as a popup that has opened rather than a label. */

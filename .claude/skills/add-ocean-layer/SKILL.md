@@ -31,10 +31,20 @@ WMS layer name is `` `${dataset}:${variable}` ``. Known-good datasets:
 - SST: `jplMURSST41` / var `analysed_sst` (Kelvin; label as °F in the legend).
 
 ## Land mask
-Coarse coastal cells bleed color onto land. Fix with a dark GeoJSON land polygon
-on a pane **above** the overlay (`zIndex 440`), coastline labels above that (450).
-Draw it via a `landReady` state flag when the GeoJSON `fetch` resolves — never
-`setShowLand(v => v)` (a same-value setState bails out and the mask never draws).
+Coarse coastal cells bleed color onto land. The app map draws Natural Earth
+10 m land (`src/geo/land-wide.json`, clipped to WIDE_BOUNDS, ~220 KB) on
+`landpane` (zIndex 402: over the pictures at 400, under species 405,
+isotherms 420, current 430, spots 450), filled with Esri's land colour
+`#EBEBE2`, only while a satellite view is on. It is BUNDLED and lazily
+`import()`ed — never fetch it from a CDN: the map must work offshore (it was
+removed once, 2026-10-07, for exactly that). The admin heatmap still
+fetches ne_50m_land from a CDN.
+
+## Smoothing
+`mercatorize()` blends rows alpha-weighted (no dark rims at cloud/land
+gaps) and clears chlorophyll's pure black BEFORE blending. The overlays
+carry `kyc-sat-raster` (index.css) so they scale bilinear, never pixelated.
+Any blockiness left at zoom 8-9 is baked into the server PNGs, not the app.
 
 ## Pictures for looking, grids for measuring
 

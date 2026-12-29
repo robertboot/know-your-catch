@@ -156,6 +156,18 @@ const LAYERS = {
 // chlh1 and chlh2 are placeholders kept only for older app builds.
 const CHL_PASS_KEYS = ['chlh0'];
 
+/* Natural Earth 10 m land, clipped to WIDE_BOUNDS and simplified (about
+   220 KB, 70 KB gzipped). Bundled, never fetched: the map must draw its
+   coast offshore. Imported once, on the first satellite view. */
+let landPromise = null;
+const loadLand = () => {
+  if (!landPromise) {
+    landPromise = import('./geo/land-wide.json').then((m) => m.default || m)
+      .catch((e) => { landPromise = null; throw e; });
+  }
+  return landPromise;
+};
+
 /* Suggested-spot colours by edge kind — match the popup copy. */
 export const SPOT_COLORS = {
   temp_break:  '#ff9a3d',
@@ -283,11 +295,18 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
     cachedTileLayer(BASEMAP_URL, {
       attribution: BASEMAP_ATTRIBUTION, maxZoom: BASEMAP_MAX_ZOOM,
     }).addTo(map);
-    /* No land overlay. A Natural Earth polygon was drawn over the top to
-       clip the satellite composites to water, which meant a third-party
-       GeoJSON fetched from a CDN on every open — a network call on a map
-       that is meant to work offshore — to redraw a coastline the basemap
-       already has. The composites are bounded to the region anyway. */
+    /* Land over the satellite colour (2026-12-29). The pictures are drawn
+       at 60-85% opacity over everything, so colour ran up the bays and
+       across Alabama and the shoreline vanished under it. The Natural
+       Earth land this used to fetch from a CDN on every open (removed
+       2026-10-07: a network call on a map meant for offshore) now ships
+       INSIDE the app, src/geo/land-wide.json, so it draws with no signal.
+       Its pane sits over the pictures (overlay pane, 400) and under the
+       species zones (405), temperature lines (420), current (430) and
+       spots (450). Drawn only while a satellite view is on; see below. */
+    map.createPane('landpane');
+    map.getPane('landpane').style.zIndex = 402;
+    map.getPane('landpane').style.pointerEvents = 'none';
     map.createPane('coastline');
     map.getPane('coastline').style.zIndex = 450;
     map.getPane('coastline').style.pointerEvents = 'none';
@@ -439,7 +458,7 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
         const src = await fit(raw, bounds);
         if (!alive) return;
         const layer = L.imageOverlay(src, bounds, {
-          opacity: 0.72, attribution: 'Ocean data: NOAA CoastWatch / NASA',
+          opacity: 0.72, attribution: 'Ocean data: NOAA CoastWatch / NASA', className: 'kyc-sat-raster',
         });
         layer.on('load', () => setStatus('ok'));
         layer.on('error', () => { map.removeLayer(layer); onError?.(); });
@@ -475,7 +494,7 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
           if (!alive || !raw) return;
           const src = await fit(raw, REGION_BOUNDS);
           if (!alive) return;
-          const layer = L.imageOverlay(src, REGION_BOUNDS, { opacity: 0.85, zIndex: 2 + i });
+          const layer = L.imageOverlay(src, REGION_BOUNDS, { opacity: 0.85, zIndex: 2 + i, className: 'kyc-sat-raster' });
           layer.on('error', () => map.removeLayer(layer));
           layer.addTo(map);
           dailyRef.current.push(layer);
@@ -510,7 +529,7 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
             const gb = grid.meta.bounds;
             if (!layer) {
               layer = L.imageOverlay(u, [[gb.south, gb.west], [gb.north, gb.east]], {
-                opacity: 0.72, attribution: 'Ocean data: NOAA CoastWatch / NASA JPL MUR',
+                opacity: 0.72, attribution: 'Ocean data: NOAA CoastWatch / NASA JPL MUR', className: 'kyc-sat-raster',
               }).addTo(map);
               overlayRef.current = layer;
             } else {
@@ -561,6 +580,27 @@ export function OceanMapsScreen({ isTablet, initialLayer, state, embedded = fals
     }
     return () => { alive = false; };
   }, [active, dateISO]);
+
+  /* Land on top of the satellite colour, so the shoreline stays sharp the
+     way it does on Windy. Only while a satellite view is on: over the bare
+     basemap it would just hide Esri's own land shading. Loaded the first
+     time it is needed (a bundled file, no network) and, if that ever
+     fails, the map simply goes without it. The fill is Esri's land colour,
+     sampled from World_Ocean_Base tiles off Pensacola (mean of land
+     pixels, #EBEBE2), so the cut-off reads as the basemap's own land. */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !active) return undefined;
+    let alive = true, layer = null;
+    loadLand().then((geo) => {
+      if (!alive || !mapRef.current) return;
+      layer = L.geoJSON(geo, {
+        pane: 'landpane', interactive: false,
+        style: { fillColor: '#EBEBE2', fillOpacity: 1, color: '#7f909e', weight: 0.8, opacity: 0.9 },
+      }).addTo(map);
+    }).catch(() => {});
+    return () => { alive = false; if (layer) layer.remove(); };
+  }, [!!active]);
 
   /* Suggested spots — the server-side find-hotspots cron reads the same
      satellite grids nightly and writes the steepest temp/colour edges
