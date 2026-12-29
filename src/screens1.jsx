@@ -45,6 +45,7 @@ import {
 import { identifyPhoto, ANALYSIS_FEATURES } from './identifyPhoto.js';
 import AnnouncementBanner from './AnnouncementBanner.jsx';
 import { forecastModelsParam, mergeModelHourly } from './forecast-models.js';
+import { waterPoint } from './water-point.js';
 import { SpeciesPickerModal } from './admin/pickers.jsx';
 
 /* ============================================================
@@ -434,7 +435,11 @@ function HomeConditions({ state, jurisdiction, onForecast, onOceanMaps, isTablet
         // morning while it was blowing 15 offshore, which graded a
         // hard-to-drive sea a B-. The marine endpoint already snaps to
         // water; this makes the wind agree with the waves.
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`
+        // Weather read ~10 nm out over open water, not at the pin on the
+        // beach — see water-point.js (Rob, 2026-12-29: we read 6 kt and an
+        // A while Windy had 11 gusting 16). Day strip and email do the same.
+        const wp = await waterPoint(lat, lon);
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${wp.lat}&longitude=${wp.lon}`
           + `&current=temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,pressure_msl,weather_code`
           + `&hourly=temperature_2m,precipitation_probability,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code`
           // weather_code and wind are what the day strip grades each day on;
@@ -443,8 +448,8 @@ function HomeConditions({ state, jurisdiction, onForecast, onOceanMaps, isTablet
           + `&daily=temperature_2m_max,temperature_2m_min,weather_code,wind_speed_10m_max,wind_direction_10m_dominant&forecast_days=10`
           + `&temperature_unit=fahrenheit&wind_speed_unit=kn&timezone=auto&cell_selection=sea`
           // RRFS 3 km for US waters, best_match past its 84 hours — see forecast-models.js.
-          + forecastModelsParam(lat, lon);
-        const marineUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${lat}&longitude=${lon}`
+          + forecastModelsParam(wp.lat, wp.lon);
+        const marineUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${wp.lat}&longitude=${wp.lon}`
           + `&current=wave_height,wave_period,sea_surface_temperature`
           // daily maxima for the ten-day strip; hourly only needs today.
           + `&daily=wave_height_max,wave_period_max`
@@ -3346,19 +3351,23 @@ export function WeatherForecastScreen({ jurisdiction, state, update, onOceanMaps
         // morning while it was blowing 15 offshore, which graded a
         // hard-to-drive sea a B-. The marine endpoint already snaps to
         // water; this makes the wind agree with the waves.
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`
+        // Weather read ~10 nm out over open water, not at the pin on the
+        // beach — see water-point.js (Rob, 2026-12-29: we read 6 kt and an
+        // A while Windy had 11 gusting 16). Day strip and email do the same.
+        const wp = await waterPoint(lat, lon);
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${wp.lat}&longitude=${wp.lon}`
           + `&current=temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,precipitation,pressure_msl,weather_code`
           + `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,wind_direction_10m_dominant,sunrise,sunset`
           + `&hourly=temperature_2m,precipitation_probability,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code,pressure_msl`
           + `&forecast_days=10&past_days=1`
           + `&temperature_unit=fahrenheit&wind_speed_unit=kn&timezone=auto&cell_selection=sea`
           // RRFS 3 km for US waters, best_match past its 84 hours — see forecast-models.js.
-          + forecastModelsParam(lat, lon);
+          + forecastModelsParam(wp.lat, wp.lon);
         // Marine data lives on a separate Open-Meteo endpoint with water-only
         // coverage (inland points return nulls), so fetch it alongside — not
         // blocking — the main forecast. Heights are meters → feet, SST is
         // °C → °F, current velocity is km/h → knots; periods stay seconds.
-        const marineUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${lat}&longitude=${lon}`
+        const marineUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${wp.lat}&longitude=${wp.lon}`
           + `&current=wave_height,wave_period,wave_direction,sea_surface_temperature,ocean_current_velocity,ocean_current_direction`
           + `&hourly=wave_height,wave_period,wave_direction,sea_surface_temperature,ocean_current_velocity,ocean_current_direction`
           + `&daily=wave_height_max,wave_period_max,wave_direction_dominant`

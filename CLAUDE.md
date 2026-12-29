@@ -90,3 +90,9 @@ and shows in Rob's 8:20 AM text; draft a reply and get his OK first.
 Rob approves every edition. Nothing auto-approves and nothing is sent
 without his OK. Before he reviews, check all six waters' regulation
 lines against verified rows and report any error (docs/robbie.md).
+
+## Fishing grades: never err calm (Rob, 2026-12-29)
+"People's lives are at stake." Grades read the weather ~10 nm out on the
+water (never the beach pin), take the windier model, and an A means an
+exceptional day. Locked by `scripts/fishability-test/run.mjs`; see the
+forecast-scoring skill. Loosening any of it needs Rob's OK.

@@ -15,6 +15,7 @@
 import { dayScore, biteIndex } from './forecast-extras.js';
 import { sunPosition, moonPhase } from './helpers.js';
 import { forecastModelsParam, mergeModelHourly } from './forecast-models.js';
+import { waterPoint } from './water-point.js';
 import { JURISDICTIONS } from './data.js';
 
 export const GRADE_POINTS = {
@@ -83,7 +84,9 @@ export function readDayGrades(id) {
    from now on. Rob, 2026-12-09: Home and this strip "need to match" -
    same spot, same sums, same letter. */
 export async function fetchDayGrades(water) {
-  const { lat, lon } = water;
+  const { lat: pinLat, lon: pinLon } = water;
+  // Same water point Home reads (water-point.js), so the strip and Home match.
+  const { lat, lon } = await waterPoint(pinLat, pinLon);
   const wx = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`
     + `&hourly=wind_speed_10m,wind_gusts_10m,weather_code`
     + `&forecast_days=10&timezone=auto&wind_speed_unit=kn&cell_selection=sea`

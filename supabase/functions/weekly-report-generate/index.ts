@@ -16,6 +16,7 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 // deno-lint-ignore no-explicit-any
 import * as seasonLogic from '../_shared/season-logic.js';
 import { forecastModelsParam, mergeModelHourly } from '../../../src/forecast-models.js';
+import { fishabilityHour, fishabilityGrade } from '../../../src/fishability-core.js';
 
 // Each edition's forecast comes from ONE point, and the email has to say
 // which — the app names its source on every screen and a weekly email
@@ -25,13 +26,14 @@ import { forecastModelsParam, mergeModelHourly } from '../../../src/forecast-mod
 const JURISDICTIONS: Record<string, {
   name: string; agency: string; federal: string;
   lat: number; lon: number; place: string;
+  wx: [number, number];   // where the forecast is read: ~10 nm out over open water
 }> = {
-  al_state:    { name: 'Alabama State Waters',          agency: 'Alabama DCNR', federal: 'fed_gulf',      lat: 30.250, lon: -88.075, place: 'Dauphin Island, AL' },
-  ms_state:    { name: 'Mississippi State Waters',      agency: 'MDMR',         federal: 'fed_gulf',      lat: 30.250, lon: -88.900, place: 'Biloxi, MS' },
-  la_state:    { name: 'Louisiana State Waters',        agency: 'LDWF',         federal: 'fed_gulf',      lat: 29.263, lon: -89.957, place: 'Grand Isle, LA' },
-  tx_state:    { name: 'Texas State Waters',            agency: 'TPWD',         federal: 'fed_gulf',      lat: 29.310, lon: -94.793, place: 'Galveston, TX' },
-  fl_state:    { name: 'Florida Gulf State Waters',     agency: 'FWC',          federal: 'fed_gulf',      lat: 27.760, lon: -82.627, place: 'St. Petersburg, FL' },
-  fl_atlantic: { name: 'Florida Atlantic State Waters', agency: 'FWC',          federal: 'fed_satlantic', lat: 27.200, lon: -80.100, place: 'Fort Pierce, FL' },
+  al_state:    { name: 'Alabama State Waters',          agency: 'Alabama DCNR', federal: 'fed_gulf',      lat: 30.250, lon: -88.075, place: 'Dauphin Island, AL', wx: [30.083, -88.075] },
+  ms_state:    { name: 'Mississippi State Waters',      agency: 'MDMR',         federal: 'fed_gulf',      lat: 30.250, lon: -88.900, place: 'Biloxi, MS', wx: [30.080, -88.900] },
+  la_state:    { name: 'Louisiana State Waters',        agency: 'LDWF',         federal: 'fed_gulf',      lat: 29.263, lon: -89.957, place: 'Grand Isle, LA', wx: [29.100, -89.920] },
+  tx_state:    { name: 'Texas State Waters',            agency: 'TPWD',         federal: 'fed_gulf',      lat: 29.310, lon: -94.793, place: 'Galveston, TX', wx: [29.171, -94.687] },
+  fl_state:    { name: 'Florida Gulf State Waters',     agency: 'FWC',          federal: 'fed_gulf',      lat: 27.760, lon: -82.627, place: 'St. Petersburg, FL', wx: [27.690, -82.920] },
+  fl_atlantic: { name: 'Florida Atlantic State Waters', agency: 'FWC',          federal: 'fed_satlantic', lat: 27.200, lon: -80.100, place: 'Fort Pierce, FL', wx: [27.264, -79.927] },
 };
 
 // Who may call this from the admin console. The cron uses the shared
@@ -104,48 +106,12 @@ function fishColor(v: number | null): string {
   }
   return '#7d8ca0';
 }
-function grade(s: number | null): string {
-  if (s == null) return '—';
-  const v = Math.max(0, Math.min(100, s));
-  if (v >= 97) return 'A+'; if (v >= 93) return 'A';  if (v >= 90) return 'A-';
-  if (v >= 87) return 'B+'; if (v >= 83) return 'B';  if (v >= 80) return 'B-';
-  if (v >= 77) return 'C+'; if (v >= 73) return 'C';  if (v >= 70) return 'C-';
-  if (v >= 67) return 'D+'; if (v >= 63) return 'D';  if (v >= 60) return 'D-';
-  return 'F';
-}
-function weatherCap(code: number | null | undefined): { cap: number; reason: string } | null {
-  if (code == null) return null;
-  if ([95, 96, 99].includes(code))         return { cap: 35, reason: 'Thunderstorms' };
-  if ([82, 65, 67].includes(code))         return { cap: 62, reason: 'Heavy rain' };
-  if ([81, 63, 55, 57].includes(code))     return { cap: 74, reason: 'Rain' };
-  return null;
-}
+/* Grade and hourly score come from src/fishability-core.js, the file
+   the app scores with. This file used to carry its own copy, and it had
+   drifted (no chop estimate, an older period curve). */
+function grade(s: number | null): string { return fishabilityGrade(s); }
 function scoreHour(h: { wind?: number|null; gust?: number|null; waveFt?: number|null; periodS?: number|null; weatherCode?: number|null }): number {
-  const terms: Array<[number, number]> = [];
-  if (h.wind != null) {
-    const eff = h.gust != null ? h.wind * 0.65 + h.gust * 0.35 : h.wind;
-    terms.push([Math.round(clamp01((28 - eff) / 22) * 100), 0.42]);
-  }
-  if (h.waveFt != null) {
-    let effH = h.waveFt;
-    if (h.periodS != null && h.periodS > 0) {
-      const steep = h.waveFt / (5.12 * h.periodS * h.periodS);
-      effH = h.waveFt * Math.max(0.8, Math.min(1.8, Math.pow(steep / 0.018, 0.4)));
-    }
-    terms.push([Math.round(clamp01((6 - effH) / 5) * 100), 0.36]);
-  }
-  if (h.periodS != null) {
-    const p = (h.waveFt ?? 0) <= 2.5
-      ? Math.round(60 + clamp01((h.periodS - 1) / 5) * 35)
-      : Math.round(clamp01((h.periodS - 3) / 5) * 100);
-    terms.push([Math.max(0, Math.min(100, p)), 0.22]);
-  }
-  let s = terms.length
-    ? terms.reduce((a, [v, w]) => a + v * w, 0) / terms.reduce((a, [, w]) => a + w, 0)
-    : 50;
-  const cap = weatherCap(h.weatherCode);
-  if (cap) s = Math.min(s, cap.cap);
-  return Math.round(Math.max(0, Math.min(100, s)));
+  return fishabilityHour(h);
 }
 
 Deno.serve(async (req: Request) => {
@@ -453,7 +419,11 @@ async function handle(req: Request): Promise<Response> {
   }
 
   // ---- forecast --------------------------------------------------------
-  const days = await weekForecast(jur.lat, jur.lon);
+  /* Read the forecast ~10 nm out, not at the town pin: a coastal cell
+     reads the wind several knots light (Orange Beach, 2026-12-29: 6 kt
+     at the pin, 11 gusting 16 on Windy). Points from src/water-point.js,
+     St. Pete moved by hand to the Gulf side (the helper picks Tampa Bay). */
+  const days = await weekForecast(jur.wx[0], jur.wx[1]);
 
   // One sentence over the week's real numbers. Written from the data
   // rather than by a model: it is a statement of fact about wind and

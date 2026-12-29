@@ -79,5 +79,57 @@ check('a measured wind wave is not added on top of the total',
       Math.abs(score(measured) - score(estimated)) <= 12,
       `measured ${score(measured)} vs estimated ${score(estimated)}`);
 
+/* ---- LOCKED 2026-12-29 (Rob): "An A needs to be an exceptional day. I
+   want to follow Windy closer." and "people's lives are at stake. If they
+   go out thinking it's calmer than it is we could be liable."
+
+   Windy's own hourly numbers for Orange Beach, Dec 29-31 2026, graded
+   with dayScore. If a change makes any of these kinder, it fails here.
+   Loosening them is Rob's call, not a tuning tweak. */
+const { dayScore } = await import(out);
+const mk = (w, gu, wv, p) => w.map((x, i) => ({ wind: x, gust: gu[i],
+  waveFt: Array.isArray(wv) ? wv[i] : wv, periodS: p, isDaylight: true, when: i }));
+const windyTue = mk([8.1, 9.7, 11, 11, 12, 11, 11, 10], [13, 14, 16, 16, 16, 15, 14, 12], 0.7, 3);
+const windyWed = mk([13, 13, 12, 12, 10, 9.3, 8.4, 6.8], [13, 13, 12, 12, 10, 9, 8, 7], [1, 1, 1.2, 1.2, 1.2, 1.2, 1, 1], 2.8);
+const windyThu = mk([11, 11, 12, 12, 10, 9.5, 7.5, 7.5], [11, 12, 12, 12, 11, 10, 8, 8], [.8, .8, 1, .8, .7, .7, .7, .7], 3);
+const calmDay  = mk([5, 5, 6, 6, 5, 4, 4, 5], [7, 7, 8, 8, 7, 6, 6, 7], 0.8, 5);
+for (const [name, day, max] of [['Windy Tue 12/29 (11 kt gusting 16)', windyTue, 79],
+                                ['Windy Wed 12/30 (13 kt, 1.2 ft @ 3 s)', windyWed, 72],
+                                ['Windy Thu 12/31 (12 kt easing to 7)', windyThu, 82]]) {
+  const s = dayScore(day);
+  check(`${name} grades no better than ${fishabilityGrade(max)}`, s <= max, `${s} ${fishabilityGrade(s)}`);
+}
+check('an A still exists: 5 kt, light gusts, 0.8 ft', dayScore(calmDay) >= 90,
+      `${dayScore(calmDay)} ${fishabilityGrade(dayScore(calmDay))}`);
+const twelve = score({ wind: 12, gust: 12, waveFt: 0.8, periodS: 4 });
+check('12 kt is never an A', twelve < 90, `${twelve} ${fishabilityGrade(twelve)}`);
+
+/* ---- LOCKED: the forecast is read on the WATER, not at the pin.
+   Dec 4 the day strip read 20 nm off Dauphin Island. Dec 10, to make it
+   match Home, it was moved to the starred spot on the beach, where the
+   models read the wind several knots light, and Home said A on a C+ day.
+   Every forecast fetch must go through waterPoint(), and the email's
+   points must stay offshore. */
+import { readFileSync } from 'node:fs';
+const land = JSON.parse(readFileSync(path.join(root, 'src/geo/land-wide.json'), 'utf8'));
+const { waterPointFrom } = await import(path.join(root, 'src/water-point.js'));
+const ob = waterPointFrom(land, 30.2527, -87.385);
+check('Orange Beach pin reads ~10 nm south over water', ob.moved && ob.lat < 30.12 && ob.lat > 30.05,
+      JSON.stringify(ob));
+const di = waterPointFrom(land, 30.25, -88.075);
+check('Dauphin Island pin reads offshore', di.moved && di.lat < 30.12, JSON.stringify(di));
+const s1 = readFileSync(path.join(root, 'src/screens1.jsx'), 'utf8');
+const pinFetches = s1.match(/open-meteo\.com\/v1\/(forecast|marine)\?latitude=\$\{lat\}/g) || [];
+check('Home and Forecast fetch at the water point, never the pin',
+      pinFetches.length === 0 && (s1.match(/await waterPoint\(lat, lon\)/g) || []).length >= 2,
+      `${pinFetches.length} pin fetch(es)`);
+const dg = readFileSync(path.join(root, 'src/day-grades.js'), 'utf8');
+check('day strip fetches at the water point', dg.includes('await waterPoint(pinLat, pinLon)'));
+const email = readFileSync(path.join(root, 'supabase/functions/weekly-report-generate/index.ts'), 'utf8');
+check('weekly email reads its forecast at the offshore wx points', /weekForecast\(jur\.wx\[0\], jur\.wx\[1\]\)/.test(email));
+check('weekly email grades with the shared fishability-core', email.includes("from '../../../src/fishability-core.js'"));
+const models = readFileSync(path.join(root, 'src/forecast-models.js'), 'utf8');
+check('wind takes the windier model', /WORST = new Set\(\['wind_speed_10m', 'wind_gusts_10m'\]\)/.test(models));
+
 console.log(failed ? `\n${failed} check(s) failed` : '\nall checks passed');
 process.exit(failed ? 1 : 0);

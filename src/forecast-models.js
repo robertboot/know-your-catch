@@ -65,9 +65,25 @@ export function mergeModelHourly(json, primary = RRFS, fallback = FALLBACK) {
     return { block: out, vars: [...vars] };
   };
 
-  const h = fold(json.hourly, (_v, p, f) => {
+  /* Wind and gusts: the WINDIER of the two models, hour by hour. Rob,
+     2026-12-29: "people's lives are at stake. If they go out thinking
+     it's calmer than it is we could be liable." The two models often
+     disagree by several knots near the coast (Orange Beach that day:
+     RRFS 7.6 kt, GFS 10.4, Windy 11 gusting 16), and a forecast that
+     errs calm is the one that hurts someone. Everything else keeps
+     RRFS-first. */
+  const WORST = new Set(['wind_speed_10m', 'wind_gusts_10m']);
+  const h = fold(json.hourly, (v, p, f) => {
     if (!p) return f;
     if (!f) return p;
+    if (WORST.has(v)) {
+      return p.map((x, i) => {
+        const y = f[i];
+        if (x == null) return y ?? null;
+        if (y == null) return x;
+        return Math.max(x, y);
+      });
+    }
     return p.map((x, i) => (x != null ? x : f[i] ?? null));
   });
   if (!h.vars.length) return json;
