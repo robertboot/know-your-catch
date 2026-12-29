@@ -22,6 +22,7 @@ import { homeWater, reachableSpots, compassPoint, MAX_RUN_NM,
          plainWhy, spotStats, spotRankColor, formatLatLon } from './home-water.js';
 import { GRADE_WATERS, GRADE_POINTS, gradeWater, tripDays, fetchDayGrades, readDayGrades, homePlace } from './day-grades.js';
 import { fishabilityGrade, fishabilityColor } from './forecast-extras.js';
+import { waterPoint } from './water-point.js';
 import { tripBetaOn, readTrip, writeTrip, newPointId, tripLegs, exportGpx } from './trip-plan.js';
 
 const fmt = (n, d = 0) => (n == null ? '—' : Number(n).toFixed(d));
@@ -71,7 +72,7 @@ function DayStrip({ state, dayIso, onDay, sz, waterId, setWaterId, onForecast, h
               fontSize: 'inherit', color: T.brass, fontWeight: 800, textDecoration: 'underline',
             }}>Back to {gradeWater(mine).name}</button></>
         ) : (
-          <>Graded for <b style={{ color: T.ink }}>{water.name}</b>, the same spot as your Home screen: daylight hours, at the buoy on the map.</>
+          <>Graded for <b style={{ color: T.ink }}>{water.name}</b>, the same reading as your Home screen: daylight hours, about 10 nm offshore at the buoy on the map.</>
         )}
       </div>
       <div style={{
@@ -342,10 +343,24 @@ export function PlanTripScreen({ state, jurisdiction = null, tier = 'phone', onF
   const [waterId, setWaterId] = useState(() => (GRADE_POINTS[state?.jurisdiction] ? state.jurisdiction : 'fed_gulf'));
   const homeSpot = useMemo(() => homePlace(state, jurisdiction), [state, jurisdiction]);
   const ownWater = !GRADE_POINTS[state?.jurisdiction] || waterId === state.jurisdiction;
+  /* The buoy marks where the grades are READ: ~10 nm out on the water
+     from the starred spot (water-point.js), not the pin on the beach.
+     Rob, 2026-12-29: the buoy still sat on Orange Beach after the
+     readings moved offshore, which looked like nothing had changed. */
+  const [homeWp, setHomeWp] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    waterPoint(homeSpot.lat, homeSpot.lon).then((p) => { if (alive) setHomeWp(p); });
+    return () => { alive = false; };
+  }, [homeSpot.lat, homeSpot.lon]);
   const beacon = useMemo(() => {
-    if (ownWater) return { lat: homeSpot.lat, lon: homeSpot.lon, label: `⭐ ${homeSpot.name}` };
+    if (ownWater) {
+      const at = homeWp || homeSpot;
+      return { lat: at.lat, lon: at.lon,
+               label: homeWp?.moved ? `⭐ ${homeSpot.name} · offshore reading` : `⭐ ${homeSpot.name}` };
+    }
     const w = gradeWater(waterId); return { lat: w.lat, lon: w.lon, label: w.name };
-  }, [waterId, ownWater, homeSpot]);
+  }, [waterId, ownWater, homeSpot, homeWp]);
 
   /* Plan from any saved spot, not only the starred one. An angler who
      keeps a boat in two places had to change the star in Settings to ask
