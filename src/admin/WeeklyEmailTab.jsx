@@ -49,6 +49,8 @@ function thisWeekStart(now = new Date()) {
 const fmt = (t) => t ? new Date(t).toLocaleString(undefined,
   { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—';
 
+const ARCHIVED = new Set(['sent', 'discarded']);
+
 export default function WeeklyEmailTab() {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -162,146 +164,7 @@ export default function WeeklyEmailTab() {
     await load(); setBusy('');
   };
 
-  return (
-    <div>
-      <SectionLabel>Weekly Waters Report</SectionLabel>
-      <div style={{ fontSize: 13, color: T.inkSoft, lineHeight: 1.55, marginBottom: 14, maxWidth: '62ch' }}>
-        Drafts are built every Sunday at 6 PM Central, one per waters with subscribers, and refreshed
-        Monday at 5:45 AM until approved. Only editions you approve here send, Monday at 6 AM. Send a test to yourself first — it is the only way to see how a
-        real mail client renders it.
-      </div>
-
-      <Card style={{ marginBottom: 16, padding: 14 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
-                      gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
-          <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: 1.2, color: T.inkMute }}>
-            THIS WEEK — {week}
-          </div>
-          <div style={{ fontSize: 11.5, color: T.inkMute }}>
-            Built Sunday 6 PM · sends Monday 6 AM · only what you approve.
-          </div>
-        </div>
-
-        <div style={{ display: 'grid', gap: 6 }}>
-          {WATERS.map(w => {
-            // The records holding this water's draft, if it is blocked.
-            const blockedOf = (rr) => (rr?.status === 'blocked' && Array.isArray(rr.block_reasons))
-              ? rr.block_reasons : [];
-            const n = counts ? counts[w.id] : null;
-            const row = rows.find(r => r.jurisdiction_id === w.id && r.week_start === week);
-            const st = row ? (STATUS[row.status] || STATUS.draft) : null;
-            const sent = row?.status === 'sent';
-            const none = n === 0;
-
-            // What this water is waiting on, in one phrase.
-            const state = none            ? { label: 'No subscribers', color: T.inkMute }
-                        : sent            ? { label: `Sent to ${row.recipient_count}`, color: T.open }
-                        : row?.status === 'blocked'  ? { label: 'Blocked', color: T.closed }
-                        : row?.status === 'approved' ? { label: 'Approved, sending', color: T.warn }
-                        : row?.status === 'discarded'? { label: 'Discarded', color: T.inkMute }
-                        : row             ? { label: 'Ready to review', color: T.brass }
-                                          : { label: 'Not generated', color: T.warn };
-
-            return (
-              <div key={w.id} style={{
-                display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap',
-                padding: '10px 12px', borderRadius: 10,
-                background: sent ? 'rgba(50,209,123,0.07)' : T.oceanDeep,
-                border: `1px solid ${sent ? `${T.open}44` : T.cardEdge}`,
-                opacity: none ? 0.55 : 1,
-              }}>
-                {/* A sent edition carries a tick, so 'done' reads without
-                    having to parse a word. */}
-                <span style={{ width: 18, flexShrink: 0, color: sent ? T.open : T.inkMute, fontSize: 15 }}>
-                  {sent ? '✓' : '·'}
-                </span>
-                <div style={{ flex: 1, minWidth: 130, fontSize: 14, fontWeight: 700, color: T.ink }}>
-                  {w.label}
-                </div>
-                <div style={{ fontSize: 12.5, color: T.inkMute, minWidth: 96 }}>
-                  {n == null ? '…' : n === 1 ? '1 subscriber' : `${n} subscribers`}
-                </div>
-                <div style={{ fontSize: 12, fontWeight: 800, color: state.color, minWidth: 128 }}>
-                  {state.label}
-                </div>
-                {/* Regenerating a BLOCKED edition with no exclusions cannot
-                    clear it — the same unverified record blocks it again, and
-                    the reply reads "blocked: 1, excluded: 0" for the second
-                    time. There were two Regenerate affordances and only the
-                    one further down the page could ever unblock anything.
-                    This button now does the thing the state calls for, and
-                    says which. */}
-                {/* Two ways out of a block, because there are two reasons
-                    to be in one. Leaving the record out is right when it
-                    cannot be confirmed; but once it HAS been verified in
-                    the Regulations tab, the stored blocker list is simply
-                    out of date, and the only button on offer would have
-                    dropped a species that is now fine. */}
-                {!none && !sent && blockedOf(row).length > 0 && (
-                  <GhostButton
-                    disabled={busy === 'generate'}
-                    onClick={() => generate(w.id)}
-                  >
-                    Re-check & regenerate
-                  </GhostButton>
-                )}
-                {!none && !sent && (
-                  <GhostButton
-                    disabled={busy === 'generate'}
-                    style={blockedOf(row).length ? { color: T.warn, borderColor: T.warn } : undefined}
-                    onClick={() => {
-                      const bl = blockedOf(row);
-                      if (!bl.length) { generate(w.id); return; }
-                      if (!window.confirm(
-                        `${w.label} is held by ${bl.length} unverified regulation`
-                        + `${bl.length === 1 ? '' : 's'}. Leave ${bl.length === 1 ? 'it' : 'them'} out and regenerate?\n\n`
-                        + bl.map(b => `· ${b.species_id} (${b.days != null ? b.days + ' days old' : b.reason})`).join('\n')
-                        + '\n\nThe email will say what was left out.')) return;
-                      generate(w.id, bl.map(b => `${b.species_id}|${b.jurisdiction_id}`));
-                    }}
-                  >
-                    {blockedOf(row).length ? 'Leave out & regenerate' : row ? 'Regenerate' : 'Generate'}
-                  </GhostButton>
-                )}
-                {sent && (
-                  <div style={{ fontSize: 11.5, color: T.inkMute }}>{fmt(row.sent_at)}</div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        {lastReply && (
-          <div style={{ marginTop: 12, padding: 10, background: T.oceanDeep,
-                        border: `1px solid ${T.cardEdge}`, borderRadius: 8 }}>
-            <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: 1.2,
-                          color: T.inkMute, marginBottom: 6 }}>
-              LAST GENERATE — {lastReply.jurisdiction}
-              {lastReply.status ? ` · ${lastReply.status}` : ''}
-            </div>
-            <pre style={{ margin: 0, fontSize: 11.5, lineHeight: 1.5, color: T.inkSoft,
-                          whiteSpace: 'pre-wrap', wordBreak: 'break-word',
-                          fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>
-{JSON.stringify(
-  lastReply.error ? { error: lastReply.error, detail: lastReply.data } : lastReply.data,
-  null, 2)}
-            </pre>
-          </div>
-        )}
-      </Card>
-
-      {err && (
-        <Card style={{ marginBottom: 12, padding: 12, borderColor: `${T.closed}66` }}>
-          <div style={{ fontSize: 13, color: T.closed }}>{err}</div>
-        </Card>
-      )}
-
-      {loading && <div style={{ color: T.inkMute, fontSize: 13 }}>Loading…</div>}
-      {!loading && rows.length === 0 && (
-        <div style={{ color: T.inkMute, fontSize: 13 }}>No editions yet.</div>
-      )}
-
-      {rows.map(r => {
+  const renderRow = (r) => {
         const st = STATUS[r.status] || STATUS.draft;
         const open = openId === r.id;
         const changes = Array.isArray(r.payload?.changes) ? r.payload.changes : [];
@@ -470,7 +333,162 @@ export default function WeeklyEmailTab() {
             )}
           </Card>
         );
-      })}
+  };
+
+  return (
+    <div>
+      <SectionLabel>Weekly Waters Report</SectionLabel>
+      <div style={{ fontSize: 13, color: T.inkSoft, lineHeight: 1.55, marginBottom: 14, maxWidth: '62ch' }}>
+        Drafts are built every Sunday at 6 PM Central, one per waters with subscribers, and refreshed
+        Monday at 5:45 AM until approved. Only editions you approve here send, Monday at 6 AM. Send a test to yourself first — it is the only way to see how a
+        real mail client renders it.
+      </div>
+
+      <Card style={{ marginBottom: 16, padding: 14 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
+                      gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
+          <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: 1.2, color: T.inkMute }}>
+            THIS WEEK — {week}
+          </div>
+          <div style={{ fontSize: 11.5, color: T.inkMute }}>
+            Built Sunday 6 PM · sends Monday 6 AM · only what you approve.
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gap: 6 }}>
+          {WATERS.map(w => {
+            // The records holding this water's draft, if it is blocked.
+            const blockedOf = (rr) => (rr?.status === 'blocked' && Array.isArray(rr.block_reasons))
+              ? rr.block_reasons : [];
+            const n = counts ? counts[w.id] : null;
+            const row = rows.find(r => r.jurisdiction_id === w.id && r.week_start === week);
+            const st = row ? (STATUS[row.status] || STATUS.draft) : null;
+            const sent = row?.status === 'sent';
+            const none = n === 0;
+
+            // What this water is waiting on, in one phrase.
+            const state = none            ? { label: 'No subscribers', color: T.inkMute }
+                        : sent            ? { label: `Sent to ${row.recipient_count}`, color: T.open }
+                        : row?.status === 'blocked'  ? { label: 'Blocked', color: T.closed }
+                        : row?.status === 'approved' ? { label: 'Approved, sending', color: T.warn }
+                        : row?.status === 'discarded'? { label: 'Discarded', color: T.inkMute }
+                        : row             ? { label: 'Ready to review', color: T.brass }
+                                          : { label: 'Not generated', color: T.warn };
+
+            return (
+              <div key={w.id} style={{
+                display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap',
+                padding: '10px 12px', borderRadius: 10,
+                background: sent ? 'rgba(50,209,123,0.07)' : T.oceanDeep,
+                border: `1px solid ${sent ? `${T.open}44` : T.cardEdge}`,
+                opacity: none ? 0.55 : 1,
+              }}>
+                {/* A sent edition carries a tick, so 'done' reads without
+                    having to parse a word. */}
+                <span style={{ width: 18, flexShrink: 0, color: sent ? T.open : T.inkMute, fontSize: 15 }}>
+                  {sent ? '✓' : '·'}
+                </span>
+                <div style={{ flex: 1, minWidth: 130, fontSize: 14, fontWeight: 700, color: T.ink }}>
+                  {w.label}
+                </div>
+                <div style={{ fontSize: 12.5, color: T.inkMute, minWidth: 96 }}>
+                  {n == null ? '…' : n === 1 ? '1 subscriber' : `${n} subscribers`}
+                </div>
+                <div style={{ fontSize: 12, fontWeight: 800, color: state.color, minWidth: 128 }}>
+                  {state.label}
+                </div>
+                {/* Regenerating a BLOCKED edition with no exclusions cannot
+                    clear it — the same unverified record blocks it again, and
+                    the reply reads "blocked: 1, excluded: 0" for the second
+                    time. There were two Regenerate affordances and only the
+                    one further down the page could ever unblock anything.
+                    This button now does the thing the state calls for, and
+                    says which. */}
+                {/* Two ways out of a block, because there are two reasons
+                    to be in one. Leaving the record out is right when it
+                    cannot be confirmed; but once it HAS been verified in
+                    the Regulations tab, the stored blocker list is simply
+                    out of date, and the only button on offer would have
+                    dropped a species that is now fine. */}
+                {!none && !sent && blockedOf(row).length > 0 && (
+                  <GhostButton
+                    disabled={busy === 'generate'}
+                    onClick={() => generate(w.id)}
+                  >
+                    Re-check & regenerate
+                  </GhostButton>
+                )}
+                {!none && !sent && (
+                  <GhostButton
+                    disabled={busy === 'generate'}
+                    style={blockedOf(row).length ? { color: T.warn, borderColor: T.warn } : undefined}
+                    onClick={() => {
+                      const bl = blockedOf(row);
+                      if (!bl.length) { generate(w.id); return; }
+                      if (!window.confirm(
+                        `${w.label} is held by ${bl.length} unverified regulation`
+                        + `${bl.length === 1 ? '' : 's'}. Leave ${bl.length === 1 ? 'it' : 'them'} out and regenerate?\n\n`
+                        + bl.map(b => `· ${b.species_id} (${b.days != null ? b.days + ' days old' : b.reason})`).join('\n')
+                        + '\n\nThe email will say what was left out.')) return;
+                      generate(w.id, bl.map(b => `${b.species_id}|${b.jurisdiction_id}`));
+                    }}
+                  >
+                    {blockedOf(row).length ? 'Leave out & regenerate' : row ? 'Regenerate' : 'Generate'}
+                  </GhostButton>
+                )}
+                {sent && (
+                  <div style={{ fontSize: 11.5, color: T.inkMute }}>{fmt(row.sent_at)}</div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {lastReply && (
+          <div style={{ marginTop: 12, padding: 10, background: T.oceanDeep,
+                        border: `1px solid ${T.cardEdge}`, borderRadius: 8 }}>
+            <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: 1.2,
+                          color: T.inkMute, marginBottom: 6 }}>
+              LAST GENERATE — {lastReply.jurisdiction}
+              {lastReply.status ? ` · ${lastReply.status}` : ''}
+            </div>
+            <pre style={{ margin: 0, fontSize: 11.5, lineHeight: 1.5, color: T.inkSoft,
+                          whiteSpace: 'pre-wrap', wordBreak: 'break-word',
+                          fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>
+{JSON.stringify(
+  lastReply.error ? { error: lastReply.error, detail: lastReply.data } : lastReply.data,
+  null, 2)}
+            </pre>
+          </div>
+        )}
+      </Card>
+
+      {err && (
+        <Card style={{ marginBottom: 12, padding: 12, borderColor: `${T.closed}66` }}>
+          <div style={{ fontSize: 13, color: T.closed }}>{err}</div>
+        </Card>
+      )}
+
+      {loading && <div style={{ color: T.inkMute, fontSize: 13 }}>Loading…</div>}
+      {!loading && rows.length === 0 && (
+        <div style={{ color: T.inkMute, fontSize: 13 }}>No editions yet.</div>
+      )}
+
+      {/* Current editions first; anything already sent or discarded goes
+          into a closed Archive below (Rob, 2026-12-29), so the editions
+          that still need a decision are the only ones in view. */}
+      {rows.filter(r => !ARCHIVED.has(r.status)).map(renderRow)}
+      {rows.some(r => ARCHIVED.has(r.status)) && (
+        <details style={{ marginTop: 18 }}>
+          <summary style={{ cursor: 'pointer', fontSize: 12, fontWeight: 800, letterSpacing: 1.2,
+                            color: T.inkMute, padding: '8px 0' }}>
+            ARCHIVE &middot; {rows.filter(r => ARCHIVED.has(r.status)).length} sent or discarded
+          </summary>
+          <div style={{ marginTop: 8 }}>
+            {rows.filter(r => ARCHIVED.has(r.status)).map(renderRow)}
+          </div>
+        </details>
+      )}
     </div>
   );
 }
