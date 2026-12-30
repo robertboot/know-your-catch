@@ -142,7 +142,10 @@ function limits(r) {
   else if (r.min != null) rowsHtml.push(`<dt>Minimum size</dt><dd>${inches(r.min)}</dd>`);
   else if (r.max != null) rowsHtml.push(`<dt>Maximum size</dt><dd>${inches(r.max)}</dd>`);
   if (r.bag != null) rowsHtml.push(`<dt>Bag limit</dt><dd>${r.bag === 0 ? 'None may be kept' : `${r.bag} per person per day`}</dd>`);
-  if (r.boat != null) rowsHtml.push(`<dt>Vessel limit</dt><dd>${r.boat} per boat</dd>`);
+  // A per-YEAR vessel limit (Gulf trophy bluefin) must say so: "1 per boat"
+  // reads as per day, and it was reported that way on 2026-12-29.
+  const boatPer = /per vessel per year/i.test(r.notes || '') ? ' per year' : '';
+  if (r.boat != null) rowsHtml.push(`<dt>Vessel limit</dt><dd>${r.boat === 0 ? 'None may be kept' : `${r.boat} per boat${boatPer}`}</dd>`);
   return `<dl>${rowsHtml.join('')}</dl>`;
 }
 
