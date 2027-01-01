@@ -223,8 +223,8 @@
    "notes": "24 in minimum total length; counts in the 4-fish grouper aggregate (no more than 2 red and 2 gag). Alabama waters open and close with federal waters (Ala. Admin. Code 220-3-.46), so from 2027 black grouper is closed Jan 1 – Jun 30 every year.",
    "verified": "2026-12-04",
    "source": "https://www.outdooralabama.com/fishing/saltwater-recreational-size-creel-limits",
-   "status": "open",
-   "opens": null
+   "status": "closed",
+   "opens": "2027-07-01"
   },
   {
    "s": "blackfin_tuna",
@@ -298,8 +298,8 @@
    "notes": "Federal HMS rules apply in these state waters. Targeted fishing for Atlantic bluefin tuna is never allowed in the Gulf. The only retention is an incidentally caught trophy bluefin (73 inches curved fork length or more) while fishing for other HMS: 1 per vessel per YEAR, federal HMS Angling or Charter/Headboat permit required, and only while the Gulf trophy subquota is open. NOAA closed the 2026 Gulf trophy fishery May 21 through Dec 31, 2026; the Angling category reopens Jan 1 with the new fishing year and can close again when the subquota is reached. Report any retained bluefin to NOAA within 24 hours.",
    "verified": "2026-12-30",
    "source": "https://www.govinfo.gov/content/pkg/FR-2026-05-22/html/2026-10317.htm",
-   "status": "upcoming",
-   "opens": "2027-01-01"
+   "status": "open",
+   "opens": null
   },
   {
    "s": "blueline_tilefish",
@@ -493,7 +493,7 @@
    "notes": "Alabama state waters for gray triggerfish open concurrently with federal Gulf waters. Per Outdoor Alabama's official season page: recreational harvest of gray triggerfish in state waters is open when federal waters are open, and the fish is closed annually in January/February and June/July, corresponding to a spring (Mar 1–May 31) and fall (Aug 1–Dec 31, or until quota met) structure. As of Aug 21, 2026 the fall season window is active. Minimum size is 15 inches fork length, bag limit 1 per person/day; a 20-fish aggregate reef-fish creel limit also applies if not otherwise capped. All harvested gray triggerfish must be reported through Alabama's Snapper Check system.",
    "verified": "2026-12-01",
    "source": "https://www.outdooralabama.com/alabama-saltwater-season-closures-notices-and-updates",
-   "status": "open",
+   "status": "closed",
    "opens": null
   },
   {
@@ -928,8 +928,8 @@
    "notes": "16 in total length; up to 4 per person inside the 4-grouper aggregate. Alabama state waters open and close with the federal season. From Jan 1, 2027 NOAA prohibits harvest of scamp and the other shallow-water groupers from Jan 1 to Jun 30 each year.",
    "verified": "2026-12-01",
    "source": "https://www.outdooralabama.com/fishing/saltwater-recreational-size-creel-limits",
-   "status": "open",
-   "opens": null
+   "status": "closed",
+   "opens": "2027-07-01"
   },
   {
    "s": "sevengill_shark",
@@ -1288,8 +1288,8 @@
    "notes": "Counts in the 4-fish grouper aggregate (no more than 2 red and 2 gag). No minimum size. From 2027 the federal shallow-water grouper closure (Jan 1 - Jun 30 every year) applies, and Alabama waters close with federal waters.",
    "verified": "2026-12-04",
    "source": "https://www.outdooralabama.com/fishing/saltwater-recreational-size-creel-limits",
-   "status": "open",
-   "opens": null
+   "status": "closed",
+   "opens": "2027-07-01"
   },
   {
    "s": "yellowtail_snapper",
@@ -1498,8 +1498,8 @@
    "notes": "No black-grouper limit of its own: counts in the 4-per-person grouper aggregate (no more than 2 gag and 2 red), 24 in minimum total length (50 CFR 622.37/622.38). Zero for captain and crew of for-hire vessels. The Feb 1 – Mar 31 closure seaward of 20 fathoms was removed Oct 2026. From Jan 1, 2027 black grouper, scamp, yellowmouth and yellowfin grouper are closed Jan 1 – Jun 30 every year (50 CFR 622.34(h)).",
    "verified": "2026-12-05",
    "source": "https://www.ecfr.gov/current/title-50/chapter-VI/part-622/subpart-B/section-622.34",
-   "status": "open",
-   "opens": null
+   "status": "closed",
+   "opens": "2027-07-01"
   },
   {
    "s": "blacknose_shark",
@@ -1528,8 +1528,8 @@
    "notes": "Targeted fishing for Atlantic bluefin tuna is never allowed in the Gulf. The only retention is an incidentally caught trophy bluefin (73 inches curved fork length or more) while fishing for other HMS: 1 per vessel per YEAR, HMS Angling or Charter/Headboat permit, and only while the Gulf trophy subquota is open. NOAA closed the 2026 Gulf trophy fishery May 21 through Dec 31, 2026 (quota reached); the Angling category reopens Jan 1 with the new fishing year, and NOAA can close it again when the subquota is reached. All bluefin under 73 inches must be released. Report any retained bluefin to NOAA within 24 hours.",
    "verified": "2026-12-30",
    "source": "https://www.govinfo.gov/content/pkg/FR-2026-05-22/html/2026-10317.htm",
-   "status": "upcoming",
-   "opens": "2027-01-01"
+   "status": "open",
+   "opens": null
   },
   {
    "s": "bonefish",
@@ -1723,8 +1723,8 @@
    "notes": "Sub-cap of 1 within the 20-fish reef-fish aggregate. An in-season closure can come earlier.",
    "verified": "2026-12-14",
    "source": "https://www.fisheries.noaa.gov/southeast/rules-regulations/fishing-regulations-and-seasonal-closures-gulf-america",
-   "status": "open",
-   "opens": null
+   "status": "closed",
+   "opens": "2027-03-01"
   },
   {
    "s": "great_hammerhead_shark",
@@ -2068,8 +2068,8 @@
    "notes": "The Feb 1 – Mar 31 closure seaward of 20 fathoms was removed Oct 2026 (Amendment 62). From Jan 1, 2027 black grouper, scamp, yellowmouth and yellowfin grouper are closed Jan 1 – Jun 30 every year (50 CFR 622.34(h)); bag limit zero during the closure.",
    "verified": "2026-12-04",
    "source": "https://www.ecfr.gov/current/title-50/chapter-VI/part-622/subpart-B/section-622.34",
-   "status": "open",
-   "opens": null
+   "status": "closed",
+   "opens": "2027-07-01"
   },
   {
    "s": "sevengill_shark",
@@ -2293,8 +2293,8 @@
    "notes": "The Feb 1 – Mar 31 closure seaward of 20 fathoms was removed Oct 2026 (Amendment 62). From Jan 1, 2027 black grouper, scamp, yellowmouth and yellowfin grouper are closed Jan 1 – Jun 30 every year (50 CFR 622.34(h)); bag limit zero during the closure.",
    "verified": "2026-12-04",
    "source": "https://www.ecfr.gov/current/title-50/chapter-VI/part-622/subpart-B/section-622.34",
-   "status": "open",
-   "opens": null
+   "status": "closed",
+   "opens": "2027-07-01"
   },
   {
    "s": "almaco_jack",
@@ -2473,8 +2473,8 @@
    "notes": "Black grouper is managed as part of the South Atlantic shallow-water grouper complex (with gag, red grouper, scamp, red/rock hind, coney, graysby, yellowfin/yellowmouth grouper), closed Jan 1–Apr 30 each year for spawning. Bag limit is 1 fish/person/day within the overall 3-fish grouper/tilefish aggregate, and no more than 1 of that aggregate may be gag or black grouper combined. Private recreational vessel limit is 2 fish/vessel/day (for-hire vessel limit is 2/trip); for-hire captain and crew have a zero bag limit for gag/black grouper. Minimum size is 24 inches total length, and fish must be landed with head and fins intact. A descending device is required onboard.",
    "verified": "2026-08-17",
    "source": "https://safmc.net/species/grouper-black/",
-   "status": "open",
-   "opens": null
+   "status": "closed",
+   "opens": "2027-05-01"
   },
   {
    "s": "blackfin_snapper",
@@ -3058,7 +3058,7 @@
    "notes": "Red porgy recreational harvest in South Atlantic federal waters is open only May 1 through June 30 each year; closed January 1-April 30 and July 1-December 31. As of today (Aug 6, 2026) the season is CLOSED - bag/possession limit is 0. When open, limit is 1 fish per person per day or per trip, whichever is more restrictive, and fish must be landed with head and fins intact. Regulation set under Amendment 50 (effective Jan 19, 2023) and confirmed to continue for 2026 and subsequent years.",
    "verified": "2026-08-06",
    "source": "https://safmc.net/species/porgy-red/",
-   "status": "closed",
+   "status": "upcoming",
    "opens": "2027-05-01"
   },
   {
@@ -3133,8 +3133,8 @@
    "notes": "Effective July 6, 2026 (Amendment 55 final rule, published June 4, 2026), scamp and yellowmouth grouper were combined into a new 'Scamp and Yellowmouth Grouper Complex' with a rebuilding plan. The recreational bag limit was reduced from 3 fish to an aggregate complex bag limit of 1 fish (either scamp or yellowmouth grouper, combined) per person per day, counted within the overall 3-fish grouper/tilefish aggregate bag limit. Minimum size remains 20 in Total Length; fish must be landed with head and fins intact. Scamp is part of the shallow-water grouper spawning closure (Jan 1 - Apr 30 annually) in South Atlantic federal waters. A descending device is required on board all vessels fishing for/possessing snapper-grouper species.",
    "verified": "2026-08-05",
    "source": "https://safmc.net/species/grouper-scamp/",
-   "status": "open",
-   "opens": null
+   "status": "closed",
+   "opens": "2027-05-01"
   },
   {
    "s": "scup",
@@ -3673,7 +3673,7 @@
    "notes": "Black grouper in Florida Atlantic state waters (including all state waters off Monroe County) is managed jointly with gag grouper under a combined 1-fish-per-person daily bag limit (gag or black, whichever combination) within the broader 3-fish grouper/tilefish aggregate bag limit. Vessel limit is 2 black grouper per vessel per day, not to exceed the bag limit, whichever is more restrictive. Annual closure Jan 1-Apr 30 applies to the shallow-water grouper complex (including black grouper) in Atlantic state and adjacent federal waters. State Reef Fish Angler Designation required for private recreational vessel anglers 16+.",
    "verified": "2026-12-01",
    "source": "https://myfwc.com/fishing/saltwater/recreational/groupers/",
-   "status": "open",
+   "status": "closed",
    "opens": null
   },
   {
@@ -4468,8 +4468,8 @@
    "notes": "Red grouper is included in Florida's Atlantic Grouper/Tilefish 3-fish aggregate bag limit (not a species-specific bag on top of other groupers). Atlantic state waters (including all Monroe County state waters, both Gulf and Atlantic sides) are closed to harvest of red grouper Jan 1 - Apr 30 each year for spawning protection; season reopens May 1. As of today (Aug 5, 2026) the fishery is open. This is separate from Gulf state waters, which have different (year-round, 2-fish, 4-fish aggregate) rules — this record applies to Atlantic state waters only.",
    "verified": "2026-12-01",
    "source": "https://myfwc.com/fishing/saltwater/recreational/groupers/",
-   "status": "open",
-   "opens": null
+   "status": "closed",
+   "opens": "2027-05-01"
   },
   {
    "s": "red_porgy",
@@ -4498,7 +4498,7 @@
    "notes": "Open only under Florida's Exempted Fishing Permit, and you must carry a copy of it. Private anglers 16 and older must declare the trip in FWC's Atlantic Red Snapper Reporting System before leaving the dock; an undeclared trip may not keep red snapper. A paying customer on a for-hire trip does not declare, but the boat must be signed up in the Atlantic For-Hire Reef Fish Registry. No minimum size; 1 per person; for-hire captain and crew may keep none. Covers Florida Atlantic state and federal waters.",
    "verified": "2026-12-05",
    "source": "https://myfwc.com/fishing/saltwater/recreational/atlantic-red-snapper/",
-   "status": "open",
+   "status": "closed",
    "opens": null
   },
   {
@@ -4588,8 +4588,8 @@
    "notes": "Scamp is part of the Atlantic 'shallow water grouper' complex (with black, gag, yellowfin, yellowmouth, red, coney, graysby, red/rock hind) that closes annually Jan 1-Apr 30 in all Atlantic state and federal waters, including Monroe County waters on both the Atlantic and Gulf sides. The 3-fish bag limit is an AGGREGATE limit shared among all Atlantic grouper species plus golden/blueline tilefish, not 3 scamp specifically. This is the Atlantic-side rule only; Gulf scamp regulations (16in min, 4-fish aggregate, year-round) differ and do not apply here.",
    "verified": "2026-12-01",
    "source": "https://myfwc.com/fishing/saltwater/recreational/groupers/",
-   "status": "open",
-   "opens": null
+   "status": "closed",
+   "opens": "2027-05-01"
   },
   {
    "s": "schoolmaster_snapper",
@@ -5053,8 +5053,8 @@
    "notes": "Yellowmouth grouper is part of Florida's Atlantic shallow-water grouper complex, closed annually Jan 1-Apr 30 for spawning; open May 1-Dec 31. No individual sub-limit for yellowmouth — it counts within the 3-fish Atlantic grouper/tilefish aggregate bag limit per person per day (only 1 of which may be gag or black grouper). This is the Atlantic-specific rule; the Gulf coast has a different (4-fish, year-round) regulation and should not be used for Atlantic state waters.",
    "verified": "2026-12-01",
    "source": "https://myfwc.com/fishing/saltwater/recreational/groupers/",
-   "status": "open",
-   "opens": null
+   "status": "closed",
+   "opens": "2027-05-01"
   },
   {
    "s": "yellowtail_snapper",
@@ -5383,8 +5383,8 @@
    "notes": "Federal HMS rules apply in these state waters. Targeted fishing for Atlantic bluefin tuna is never allowed in the Gulf. The only retention is an incidentally caught trophy bluefin (73 inches curved fork length or more) while fishing for other HMS: 1 per vessel per YEAR, federal HMS Angling or Charter/Headboat permit required, and only while the Gulf trophy subquota is open. NOAA closed the 2026 Gulf trophy fishery May 21 through Dec 31, 2026; the Angling category reopens Jan 1 with the new fishing year and can close again when the subquota is reached. Report any retained bluefin to NOAA within 24 hours.",
    "verified": "2026-12-30",
    "source": "https://www.govinfo.gov/content/pkg/FR-2026-05-22/html/2026-10317.htm",
-   "status": "upcoming",
-   "opens": "2027-01-01"
+   "status": "open",
+   "opens": null
   },
   {
    "s": "bluefish",
@@ -5683,8 +5683,8 @@
    "notes": "Gray Triggerfish in Florida Gulf State Waters has a split annual season (spring and fall segments) with a June 1-July 31 closed spawning period and a Jan 1-Feb 28 closed period. The 1-fish bag limit counts within the 20 reef fish aggregate bag limit. Anglers fishing from a private vessel must have the State Reef Fish Angler Designation. Note: this differs from Florida Atlantic State Waters, which has a 12\" FL minimum size, 10-fish bag limit, and is open year-round.",
    "verified": "2026-12-01",
    "source": "https://myfwc.com/fishing/saltwater/recreational/triggerfish/",
-   "status": "open",
-   "opens": null
+   "status": "upcoming",
+   "opens": "2027-03-01"
   },
   {
    "s": "great_hammerhead_shark",
@@ -7003,8 +7003,8 @@
    "notes": "Federal HMS rules apply in these state waters. Targeted fishing for Atlantic bluefin tuna is never allowed in the Gulf. The only retention is an incidentally caught trophy bluefin (73 inches curved fork length or more) while fishing for other HMS: 1 per vessel per YEAR, federal HMS Angling or Charter/Headboat permit required, and only while the Gulf trophy subquota is open. NOAA closed the 2026 Gulf trophy fishery May 21 through Dec 31, 2026; the Angling category reopens Jan 1 with the new fishing year and can close again when the subquota is reached. Report any retained bluefin to NOAA within 24 hours.",
    "verified": "2026-12-30",
    "source": "https://www.govinfo.gov/content/pkg/FR-2026-05-22/html/2026-10317.htm",
-   "status": "upcoming",
-   "opens": "2027-01-01"
+   "status": "open",
+   "opens": null
   },
   {
    "s": "bonito",
@@ -9118,8 +9118,8 @@
    "notes": "Federal HMS rules apply in these state waters. Targeted fishing for Atlantic bluefin tuna is never allowed in the Gulf. The only retention is an incidentally caught trophy bluefin (73 inches curved fork length or more) while fishing for other HMS: 1 per vessel per YEAR, federal HMS Angling or Charter/Headboat permit required, and only while the Gulf trophy subquota is open. NOAA closed the 2026 Gulf trophy fishery May 21 through Dec 31, 2026; the Angling category reopens Jan 1 with the new fishing year and can close again when the subquota is reached. Report any retained bluefin to NOAA within 24 hours.",
    "verified": "2026-12-30",
    "source": "https://www.govinfo.gov/content/pkg/FR-2026-05-22/html/2026-10317.htm",
-   "status": "upcoming",
-   "opens": "2027-01-01"
+   "status": "open",
+   "opens": null
   },
   {
    "s": "bonnethead_shark",
